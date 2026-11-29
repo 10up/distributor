@@ -1,7 +1,7 @@
 === Distributor ===
 Contributors:      10up
 Tags:              content, distribution, syndication, management
-Tested up to:      7.1
+Tested up to:      7.2
 Stable tag:        2.3.2
 License:           GPLv2 or later
 License URI:       http://www.gnu.org/licenses/gpl-2.0.html
