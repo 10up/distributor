@@ -91,7 +91,7 @@ describe( 'Distributed Post Tests', () => {
 							$settings.trigger( 'click' );
 						}
 						cy.openDocumentSettingsSidebar( 'Post' );
-						cy.openDocumentSettingsPanel( 'Pulled Content' );
+						cy.openDocumentSettingsPanel( 'Content Distribution' );
 						cy.get( '#distributed-from' ).should(
 							'contain.text',
 							'Pulled & linked on'
