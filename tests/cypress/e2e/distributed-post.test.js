@@ -25,7 +25,7 @@ describe( 'Distributed Post Tests', () => {
 			// Ensure the settings panel is open.
 			cy.get( 'button[aria-label="Settings"]' ).then( () => {
 				cy.openDocumentSettingsSidebar( 'Post' );
-				cy.openDocumentSettingsPanel( 'Pulled Content' );
+				cy.openDocumentSettingsPanel( 'Content Distribution' );
 				cy.get( '#distributed-to' ).should(
 					'contain.text',
 					'Distributed to 1 connection'
