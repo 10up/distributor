@@ -1,6 +1,7 @@
 === Distributor ===
 Contributors:      10up
 Tags:              content, distribution, syndication, management
+Requires PHP:      8.2
 Tested up to:      7.1
 Stable tag:        2.3.2
 License:           GPLv2 or later
