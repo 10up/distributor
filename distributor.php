@@ -50,7 +50,7 @@ if ( is_multisite() && isset( $active_plugins[ plugin_basename( __FILE__ ) ] ) )
  * @return string Minimum version required.
  */
 function minimum_wp_requirement() {
-	return '6.5';
+	return '6.8';
 }
 
 /**
@@ -88,7 +88,7 @@ function site_meets_php_requirements() {
 }
 
 /**
- * Require PHP 8.2+, WP 6.5+ - throw an error if the plugin is activated on an older version.
+ * Require PHP 8.2+, WP 6.8+ - throw an error if the plugin is activated on an older version.
  */
 register_activation_hook(
 	__FILE__,
