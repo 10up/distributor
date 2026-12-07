@@ -37,7 +37,7 @@ Distributor is built with the same extensible approach as WordPress itself, with
 
 ## Requirements
 
-* PHP 7.4+
+* PHP 8.2+
 * [WordPress](http://wordpress.org) 7.0+
 * External connections require HTTP Basic Authentication or [WordPress.com OAuth2](https://developer.wordpress.com/docs/oauth2/) (must be on [WordPress VIP](https://wpvip.com/)) be set up on the remote website. For Basic Auth, we recommend using [Application Passwords](https://make.wordpress.org/core/2020/11/05/application-passwords-integration-guide/#Getting-Credentials) built in to WordPress.
 * For external connections, Distributor needs to be installed on BOTH sides of the connection.
