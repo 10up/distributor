@@ -38,6 +38,9 @@ Please report security bugs found in the source code of the undefined plugin thr
 
 == Upgrade Notice ==
 
+= 2.4.0 =
+**Distributor now requires PHP 8.2 or later and WordPress 7.0 or later.**
+
 = 2.3.0 =
 **Distributor now requires WordPress 6.8 or later.**
 
