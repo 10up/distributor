@@ -151,6 +151,28 @@ function is_dt_debug() {
 }
 
 /**
+ * Get the capability required to syndicate content.
+ *
+ * @since x.x.x
+ *
+ * @return string The capability required to syndicate content.
+ */
+function get_syndicatable_capability() {
+	/**
+	 * Filter Distributor capabilities allowed to syndicate content.
+	 *
+	 * @hook dt_syndicatable_capabilities
+	 *
+	 * @tutorial snippets
+	 *
+	 * @param string edit_posts The capability allowed to syndicate content.
+	 *
+	 * @return string The capability allowed to syndicate content.
+	 */
+	return apply_filters( 'dt_syndicatable_capabilities', 'edit_posts' );
+}
+
+/**
  * Given an array of meta, set meta to another post.
  *
  * Don't copy in excluded (Distributor) meta.

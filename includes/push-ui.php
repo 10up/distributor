@@ -45,16 +45,7 @@ function syndicatable() {
 		return false;
 	}
 
-	/**
-	 * Filter Distributor capabilities allowed to syndicate content.
-	 *
-	 * @tutorial snippets
-	 *
-	 * @param string edit_posts The capability allowed to syndicate content.
-	 *
-	 * @return string The capability allowed to syndicate content.
-	 */
-	if ( ! is_user_logged_in() || ! current_user_can( apply_filters( 'dt_syndicatable_capabilities', 'edit_posts' ) ) ) {
+	if ( ! is_user_logged_in() || ! current_user_can( Utils\get_syndicatable_capability() ) ) {
 		return false;
 	}
 
@@ -275,6 +266,11 @@ function ajax_push() {
 		exit;
 	}
 
+	if ( ! current_user_can( Utils\get_syndicatable_capability() ) ) {
+		wp_send_json_error( new \WP_Error( 'insufficient-permissions', __( 'You do not have permission to push this post.', 'distributor' ) ) );
+		exit;
+	}
+
 	if ( empty( $_POST['postId'] ) || ! is_numeric( $_POST['postId'] ) ) {
 		wp_send_json_error( new \WP_Error( 'no-post-id', __( 'No post ID provided.', 'distributor' ) ) );
 		exit;
@@ -285,10 +281,38 @@ function ajax_push() {
 		exit;
 	}
 
+	$push_post = get_post( intval( $_POST['postId'] ) );
+
+	if ( ! in_array( $push_post->post_status, Utils\distributable_post_statuses(), true ) ) {
+		wp_send_json_error( new \WP_Error( 'invalid-post-status', __( 'This post is not in a status that can be distributed.', 'distributor' ) ) );
+		exit;
+	}
+
 	if ( empty( $_POST['connections'] ) ) {
 		wp_send_json_error( new \WP_Error( 'no-connection', __( 'No connection provided.', 'distributor' ) ) );
 		exit;
 	}
+
+	$push_post_status = 'publish';
+
+	if ( ! empty( $_POST['postStatus'] ) ) {
+		$push_post_status = sanitize_key( wp_unslash( $_POST['postStatus'] ) );
+	}
+
+	/*
+	 * Distributable posts that have not been published are pushed as a draft.
+	 *
+	 * Distributor does not require the capability to publish posts, so a user
+	 * who can not publish a post locally must not be able to publish it on the
+	 * destination site.
+	 *
+	 * Only published posts are distributable by default, so this applies to
+	 * sites filtering additional statuses in via `dt_distributable_post_statuses`.
+	 */
+	if ( 'publish' !== $push_post->post_status ) {
+		$push_post_status = 'draft';
+	}
+
 	$connections = array_filter( array_map( 'distributor_sanitize_connection', wp_unslash( $_POST['connections'] ) ) );
 
 	$connection_map = get_post_meta( intval( $_POST['postId'] ), 'dt_connection_map', true );
@@ -314,11 +338,8 @@ function ajax_push() {
 				continue;
 			}
 
-			// An empty status is pushed as published, so check it as one.
-			$post_status = empty( $_POST['postStatus'] ) ? 'publish' : sanitize_key( wp_unslash( $_POST['postStatus'] ) );
-
 			// Only users who can publish locally may push a published, scheduled or private post.
-			if ( in_array( $post_status, array( 'publish', 'future', 'private' ), true ) && ! current_user_can( $post_type_object->cap->publish_posts ) ) {
+			if ( in_array( $push_post_status, array( 'publish', 'future', 'private' ), true ) && ! current_user_can( $post_type_object->cap->publish_posts ) ) {
 				$external_push_results[ (int) $connection['id'] ] = array(
 					'date'   => gmdate( 'F j, Y g:i a' ),
 					'status' => 'fail',
@@ -348,9 +369,7 @@ function ajax_push() {
 					$push_args['remote_post_id'] = (int) $connection_map['external'][ (int) $connection['id'] ]['post_id'];
 				}
 
-				if ( ! empty( $_POST['postStatus'] ) ) {
-					$push_args['post_status'] = $post_status;
-				}
+				$push_args['post_status'] = $push_post_status;
 
 				$remote_post = $external_connection->push( intval( $_POST['postId'] ), $push_args );
 
@@ -393,9 +412,7 @@ function ajax_push() {
 				$push_args['remote_post_id'] = (int) $connection_map['internal'][ (int) $connection['id'] ]['post_id'];
 			}
 
-			if ( ! empty( $_POST['postStatus'] ) ) {
-				$push_args['post_status'] = sanitize_key( wp_unslash( $_POST['postStatus'] ) );
-			}
+			$push_args['post_status'] = $push_post_status;
 
 			if ( get_current_blog_id() == $connection['id'] ) {
 				// Unable to push to current blog.
