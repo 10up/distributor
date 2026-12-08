@@ -4,6 +4,48 @@ All notable changes to this project will be documented in this file, per [the Ke
 
 ## [Unreleased] - TBD
 
+## [2.4.0] - 2026-12-08
+**Note that this release bumps the PHP minimum supported version from 7.4 to 8.2 and the WordPress minimum supported version from 6.8 to 7.0.**
+
+### Changed
+- Bump minimum required PHP version from 7.4 to 8.2 (props [@phpbits](https://github.com/phpbits), [@dkotter](https://github.com/dkotter) via [#1429](https://github.com/10up/distributor/pull/1429)).
+- Bump PHP "tested up to" version to 8.5 (props [@phpbits](https://github.com/phpbits), [@dkotter](https://github.com/dkotter) via [#1429](https://github.com/10up/distributor/pull/1429)).
+- Bump WordPress "tested up to" version to 7.2 (props [@boonstraworks](https://github.com/boonstraworks), [@jeffpaul](https://github.com/jeffpaul), [@dkotter](https://github.com/dkotter) via [#1426](https://github.com/10up/distributor/pull/1426)).
+- Bump WordPress minimum from 6.8 to 7.0 (props [@boonstraworks](https://github.com/boonstraworks), [@jeffpaul](https://github.com/jeffpaul), [@dkotter](https://github.com/dkotter) via [#1426](https://github.com/10up/distributor/pull/1426)).
+- Rename the Gutenberg settings panel from "Pulled Content" to "Content Distribution" (props [@khairatjabar64-netizen](https://github.com/khairatjabar64-netizen), [@bengreeley](https://github.com/bengreeley), [@dkotter](https://github.com/dkotter) via [#1431](https://github.com/10up/distributor/pull/1431)).
+
+### Fixed
+- The Preferences modal and the meta box toggles can be used again in linked posts (props [@boonstraworks](https://github.com/boonstraworks), [@benlk](https://github.com/benlk), [@sudip-md](https://github.com/sudip-md), [@dkotter](https://github.com/dkotter) via [#1412](https://github.com/10up/distributor/pull/1412)).
+- Playground blueprint failing during network activation of the plugin (props [@jeffpaul](https://github.com/jeffpaul), [@dkotter](https://github.com/dkotter) via [#1430](https://github.com/10up/distributor/pull/1430)).
+
+### Removed
+- Polyfills for `str_contains()`, `str_starts_with()` and `str_ends_with()` (props [@phpbits](https://github.com/phpbits), [@dkotter](https://github.com/dkotter) via [#1429](https://github.com/10up/distributor/pull/1429)).
+
+### Security
+- Add a user capability check before allowing settings to be saved at the network level (props [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [#1411](https://github.com/10up/distributor/pull/1411)).
+- Resolve GHSA-53q2-cxj9-q9r7 (props [@jeffpaul](https://github.com/jeffpaul), [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [GHSA-53q2-cxj9-q9r7](https://github.com/10up/distributor/security/advisories/GHSA-53q2-cxj9-q9r7)).
+- Resolve GHSA-rj9h-cm75-7268 (props [@jeffpaul](https://github.com/jeffpaul), [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [GHSA-rj9h-cm75-7268](https://github.com/10up/distributor/security/advisories/GHSA-rj9h-cm75-7268)).
+- Resolve GHSA-pjjv-6hj9-jfrr (props [@jeffpaul](https://github.com/jeffpaul), [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [GHSA-pjjv-6hj9-jfrr](https://github.com/10up/distributor/security/advisories/GHSA-pjjv-6hj9-jfrr)).
+- Resolve GHSA-3p72-gc7p-3f8f (props [@jeffpaul](https://github.com/jeffpaul), [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [GHSA-3p72-gc7p-3f8f](https://github.com/10up/distributor/security/advisories/GHSA-3p72-gc7p-3f8f)).
+- Resolve GHSA-vhfg-v79v-wmjp (props [@jeffpaul](https://github.com/jeffpaul), [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [GHSA-vhfg-v79v-wmjp](https://github.com/10up/distributor/security/advisories/GHSA-vhfg-v79v-wmjp)).
+- Resolve GHSA-fqch-wqg2-5wqj (props [@jeffpaul](https://github.com/jeffpaul), [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [GHSA-fqch-wqg2-5wqj](https://github.com/10up/distributor/security/advisories/GHSA-fqch-wqg2-5wqj)).
+- Resolve GHSA-26mw-6c4r-m4mj (props [@jeffpaul](https://github.com/jeffpaul), [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [GHSA-26mw-6c4r-m4mj](https://github.com/10up/distributor/security/advisories/GHSA-26mw-6c4r-m4mj)).
+- Resolve GHSA-9qx9-m3xp-3mj9 (props [@jeffpaul](https://github.com/jeffpaul), [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [GHSA-9qx9-m3xp-3mj9](https://github.com/10up/distributor/security/advisories/GHSA-9qx9-m3xp-3mj9)).
+
+### Developer
+- Migrate the PHPUnit tests from WP_Mock to the WordPress integration test suite (props [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [#1422](https://github.com/10up/distributor/pull/1422)).
+- Migrate ESLint config to the flat config format and fix linting on fork pull requests (props [@adamsilverstein](https://github.com/adamsilverstein), [@dkotter](https://github.com/dkotter) via [#1406](https://github.com/10up/distributor/pull/1406)).
+- Updated the Node.js version and commands in the local development documentation (props [@Robotcell](https://github.com/Robotcell), [@dkotter](https://github.com/dkotter) via [#1425](https://github.com/10up/distributor/pull/1425)).
+- Add unit test coverage for the `RegisteredDataHandler` (props [@noruzzamans](https://github.com/noruzzamans), [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [#1402](https://github.com/10up/distributor/pull/1402)).
+- Bump `linkify-it` from 3.0.3 to 5.0.2 and `markdown-it` from 12.3.2 to 14.3.3 (props [@dependabot](https://github.com/apps/dependabot), [@dkotter](https://github.com/dkotter) via [#1407](https://github.com/10up/distributor/pull/1407)).
+- Bump `minimatch` from 3.1.2 to 3.1.5, `compression` from 1.8.1 to 1.8.2, `http-cache-semantics` from 4.2.0 to 4.3.0, `proxy-addr` from 2.0.7 to 2.0.8, `shell-quote` from 1.10.0 to 1.12.0, `simple-git` from 3.36.0 to 4.0.2, `source-map-js` from 1.2.1 to 1.2.2 and removes `uuid` (props [@dependabot](https://github.com/apps/dependabot), [@dkotter](https://github.com/dkotter) via [#1414](https://github.com/10up/distributor/pull/1414)).
+- Bump `sanitize-html` from 2.17.7 to 2.18.1 (props [@dependabot](https://github.com/apps/dependabot), [@dkotter](https://github.com/dkotter) via [#1415](https://github.com/10up/distributor/pull/1415)).
+- Bump `fast-uri` from 3.1.7 to 3.1.9 (props [@dependabot](https://github.com/apps/dependabot), [@dkotter](https://github.com/dkotter) via [#1420](https://github.com/10up/distributor/pull/1420)).
+- Bump `postcss-selector-parser` from 6.1.4 to 6.1.5 and `systeminformation` from 5.33.10 to 5.33.19 (props [@dependabot](https://github.com/apps/dependabot), [@dkotter](https://github.com/dkotter) via [#1421](https://github.com/10up/distributor/pull/1421)).
+- Bump `fast-xml-parser` from 5.11.2 to 5.12.0 (props [@dependabot](https://github.com/apps/dependabot), [@dkotter](https://github.com/dkotter) via [#1423](https://github.com/10up/distributor/pull/1423)).
+- Bump `cross-spawn` from 7.0.6 to 7.1.2 and `terser` from 5.51.2 to 5.51.4 (props [@dependabot](https://github.com/apps/dependabot), [@dkotter](https://github.com/dkotter) via [#1428](https://github.com/10up/distributor/pull/1428)).
+- Bump `serialize-javascript` from 7.1.2 to 7.1.5 (props [@dependabot](https://github.com/apps/dependabot), [@dkotter](https://github.com/dkotter) via [#1432](https://github.com/10up/distributor/pull/1432)).
+
 ## [2.3.2] - 2026-09-23
 ### Security
 - Resolve GHSA-pxgv-j98h-3xhw (props [@lichoin](https://github.com/lichoin), [@peterwilsoncc](https://github.com/peterwilsoncc), [@dkotter](https://github.com/dkotter) via [GHSA-pxgv-j98h-3xhw](https://github.com/10up/distributor/security/advisories/GHSA-pxgv-j98h-3xhw)).
@@ -711,6 +753,7 @@ This adds a post type selector when viewing the Pull Content list for both exter
 - Initial closed release.
 
 [Unreleased]: https://github.com/10up/distributor/compare/trunk...develop
+[2.4.0]: https://github.com/10up/distributor/compare/2.3.2...2.4.0
 [2.3.2]: https://github.com/10up/distributor/compare/2.3.1...2.3.2
 [2.3.1]: https://github.com/10up/distributor/compare/2.3.0...2.3.1
 [2.3.0]: https://github.com/10up/distributor/compare/2.2.0...2.3.0

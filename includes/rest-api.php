@@ -166,7 +166,7 @@ function process_distributor_attributes( $post, $request, $update ) {
 /**
  * Determine if the current user is allowed to receive a Distributor push.
  *
- * @since x.x.x
+ * @since 2.4.0
  *
  * @param string $post_type Post type being received.
  * @return bool

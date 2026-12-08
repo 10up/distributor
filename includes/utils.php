@@ -153,7 +153,7 @@ function is_dt_debug() {
 /**
  * Get the capability required to syndicate content.
  *
- * @since x.x.x
+ * @since 2.4.0
  *
  * @return string The capability required to syndicate content.
  */
