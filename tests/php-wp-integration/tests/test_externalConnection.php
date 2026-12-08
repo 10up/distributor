@@ -86,6 +86,44 @@ class Test_ExternalConnection extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test instantiation fails for a post that is not a connection.
+	 *
+	 * Connection details are stored in post meta that any user able to edit a
+	 * post can add to it, so they must only be read from a connection post.
+	 */
+	public function test_instantiate_fail_not_connection_post_type() {
+		$post_id = self::factory()->post->create(
+			array(
+				'meta_input' => array(
+					'dt_external_connection_type' => Test_External_Connection::$slug,
+					'dt_external_connection_url'  => 'http://example.com/wp-json',
+					'dt_external_connection_auth' => array(),
+				),
+			)
+		);
+
+		$meta_keys_read = array();
+		add_filter(
+			'get_post_metadata',
+			static function ( $value, $object_id, $meta_key ) use ( $post_id, &$meta_keys_read ) {
+				if ( $post_id === $object_id ) {
+					$meta_keys_read[] = $meta_key;
+				}
+
+				return $value;
+			},
+			10,
+			3
+		);
+
+		$external_connection = ExternalConnection::instantiate( $post_id );
+
+		$this->assertWPError( $external_connection, 'Instantiation should fail.' );
+		$this->assertSame( 'external_connection_not_found', $external_connection->get_error_code() );
+		$this->assertSame( array(), $meta_keys_read, 'Connection details should not be read from the post.' );
+	}
+
+	/**
 	 * Test instantiation fails when the connection type is not registered.
 	 */
 	public function test_instantiate_fail_not_registered() {
