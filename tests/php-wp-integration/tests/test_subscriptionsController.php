@@ -656,6 +656,61 @@ class Test_SubscriptionsController extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Send raw block content to a distributed post written by the given author.
+	 *
+	 * @param int $author_id Post author ID.
+	 * @return string Stored post content.
+	 */
+	protected function receive_raw_content( $author_id ) {
+		$post_id = $this->create_distributed_post();
+		self::factory()->post->update_object( $post_id, array( 'post_author' => $author_id ) );
+
+		$response = $this->dispatch(
+			'POST',
+			'receive',
+			array(
+				'post_id'   => $post_id,
+				'signature' => self::SIGNATURE,
+				'post_data' => array(
+					'content'                 => 'Rendered content',
+					'distributor_raw_content' => '<!-- wp:html --><script>alert(1)</script><!-- /wp:html -->',
+				),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status(), 'Request should succeed.' );
+		$this->assertNotFalse( has_filter( 'content_save_pre', 'wp_filter_post_kses' ), 'Content filters should be restored after the update.' );
+
+		return get_post( $post_id )->post_content;
+	}
+
+	/**
+	 * Raw content for a post whose author cannot save unfiltered HTML must be
+	 * filtered. The request is unauthenticated, so suspending the filters would
+	 * store markup the post's author could not have saved themselves.
+	 */
+	public function test_receive_item_filters_raw_content_when_author_lacks_unfiltered_html() {
+		$author_id = self::factory()->user->create( array( 'role' => 'author' ) );
+
+		$this->assertFalse( user_can( $author_id, 'unfiltered_html' ), 'Author should not have unfiltered_html.' );
+		$this->assertSame( '<!-- wp:html -->alert(1)<!-- /wp:html -->', $this->receive_raw_content( $author_id ), 'Raw content should be filtered.' );
+	}
+
+	/**
+	 * Raw content for a post whose author can save unfiltered HTML is stored verbatim.
+	 */
+	public function test_receive_item_stores_raw_content_when_author_has_unfiltered_html() {
+		$author_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+
+		if ( is_multisite() ) {
+			grant_super_admin( $author_id );
+		}
+
+		$this->assertTrue( user_can( $author_id, 'unfiltered_html' ), 'Author should have unfiltered_html.' );
+		$this->assertSame( '<!-- wp:html --><script>alert(1)</script><!-- /wp:html -->', $this->receive_raw_content( $author_id ), 'Raw content should be stored verbatim.' );
+	}
+
+	/**
 	 * A post that was never distributed must not be updated.
 	 */
 	public function test_receive_item_rejects_undistributed_post() {
