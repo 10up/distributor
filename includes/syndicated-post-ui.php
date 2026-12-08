@@ -334,6 +334,30 @@ function unlink() {
 }
 
 /**
+ * Determine if the original post is still linked to the current post.
+ *
+ * @since x.x.x
+ *
+ * @param int $post_id Post ID.
+ * @return bool
+ */
+function original_links_to_post( $post_id ) {
+	$original_blog_id = (int) get_post_meta( $post_id, 'dt_original_blog_id', true );
+	$original_post_id = (int) get_post_meta( $post_id, 'dt_original_post_id', true );
+	$blog_id          = get_current_blog_id();
+
+	if ( empty( $original_blog_id ) || empty( $original_post_id ) || ! get_site( $original_blog_id ) ) {
+		return false;
+	}
+
+	switch_to_blog( $original_blog_id );
+	$connection_map = get_post_meta( $original_post_id, 'dt_connection_map', true );
+	restore_current_blog();
+
+	return isset( $connection_map['internal'][ $blog_id ]['post_id'] ) && (int) $connection_map['internal'][ $blog_id ]['post_id'] === (int) $post_id;
+}
+
+/**
  * Restore post link
  *
  * @since  0.8
@@ -349,14 +373,23 @@ function link() {
 		return;
 	}
 
-	update_post_meta( $post_id, 'dt_unlinked', false );
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return;
+	}
 
 	$original_source_id = get_post_meta( $post_id, 'dt_original_source_id', true );
+	$is_internal        = empty( $original_source_id ) && is_multisite();
+
+	if ( $is_internal && ! original_links_to_post( $post_id ) ) {
+		return;
+	}
+
+	update_post_meta( $post_id, 'dt_unlinked', false );
 
 	/**
 	 * For external connections we use a saved update since we might not have access to sync from original
 	 */
-	if ( empty( $original_source_id ) && is_multisite() ) {
+	if ( $is_internal ) {
 		$original_post_id = get_post_meta( $post_id, 'dt_original_post_id', true );
 		$original_blog_id = get_post_meta( $post_id, 'dt_original_blog_id', true );
 
