@@ -255,9 +255,13 @@ class SubscriptionsController extends \WP_REST_Controller {
 				if ( \Distributor\Utils\dt_use_block_editor_for_post_type( $post->post_type ) ) {
 					$content = $post_data['distributor_raw_content'];
 
-					// Raw block content is stored verbatim. The filters that would alter
-					// it are suspended around the update itself, further down.
-					$suspend_content_filters = true;
+					/*
+					 * Raw block content is stored verbatim when the post's author could save
+					 * unfiltered HTML themselves. The filters that would alter it are suspended
+					 * around the update itself, further down. Otherwise the content is filtered
+					 * as for any other save.
+					 */
+					$suspend_content_filters = user_can( (int) $post->post_author, 'unfiltered_html' );
 				}
 			}
 

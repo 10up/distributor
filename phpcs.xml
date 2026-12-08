@@ -28,7 +28,7 @@
 	<arg name="parallel" value="8"/>
 
 	<!-- Configs -->
-	<config name="minimum_supported_wp_version" value="6.5"/>
+	<config name="minimum_supported_wp_version" value="7.0"/>
 
 	<!-- Exclude directory -->
 	<exclude-pattern>/vendor/*</exclude-pattern>
@@ -38,7 +38,6 @@
 	<exclude-pattern>/tests/bin/*</exclude-pattern>
 	<exclude-pattern>/tests/cypress/*</exclude-pattern>
 	<exclude-pattern>/tests/e2e-test-plugin/*</exclude-pattern>
-	<exclude-pattern>/tests/php/*</exclude-pattern>
 	<exclude-pattern>/node_modules/*</exclude-pattern>
 	<exclude-pattern>/bin/*</exclude-pattern>
 
