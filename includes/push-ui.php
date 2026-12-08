@@ -45,16 +45,7 @@ function syndicatable() {
 		return false;
 	}
 
-	/**
-	 * Filter Distributor capabilities allowed to syndicate content.
-	 *
-	 * @tutorial snippets
-	 *
-	 * @param string edit_posts The capability allowed to syndicate content.
-	 *
-	 * @return string The capability allowed to syndicate content.
-	 */
-	if ( ! is_user_logged_in() || ! current_user_can( apply_filters( 'dt_syndicatable_capabilities', 'edit_posts' ) ) ) {
+	if ( ! is_user_logged_in() || ! current_user_can( Utils\get_syndicatable_capability() ) ) {
 		return false;
 	}
 
@@ -180,10 +171,6 @@ function get_connections() {
 		}
 
 		$external_connection_status = get_post_meta( $external_connection->ID, 'dt_external_connections', true );
-		$allowed_roles              = get_post_meta( $external_connection->ID, 'dt_external_connection_allowed_roles', true );
-		if ( empty( $allowed_roles ) ) {
-			$allowed_roles = array( 'administrator', 'editor' );
-		}
 
 		if ( empty( $external_connection_status ) ) {
 			continue;
@@ -197,22 +184,8 @@ function get_connections() {
 			continue;
 		}
 
-		// If not admin lets make sure the current user can push to this connection
-		/**
-		 * Filter Distributor capabilities allowed to push content.
-		 *
-		 * @since 1.0.0
-		 *
-		 * @param string 'manage_options' The capability allowed to push content.
-		 *
-		 * @return string The capability allowed to push content.
-		 */
-		if ( ! current_user_can( apply_filters( 'dt_push_capabilities', 'manage_options' ) ) ) {
-			$current_user_roles = (array) wp_get_current_user()->roles;
-
-			if ( count( array_intersect( $current_user_roles, $allowed_roles ) ) < 1 ) {
-				continue;
-			}
+		if ( ! can_push_to_external_connection( $external_connection->ID ) ) {
+			continue;
 		}
 
 		$connection = \Distributor\ExternalConnection::instantiate( $external_connection->ID );
@@ -245,6 +218,44 @@ function get_connections() {
 }
 
 /**
+ * Determine if the current user can push to an external connection.
+ *
+ * @since 2.4.0
+ *
+ * @param int $connection_id External connection post ID.
+ * @return bool
+ */
+function can_push_to_external_connection( $connection_id ) {
+	if (
+		'dt_ext_connection' !== get_post_type( $connection_id ) ||
+		'publish' !== get_post_status( $connection_id )
+	) {
+		return false;
+	}
+
+	// If not admin lets make sure the current user can push to this connection
+	/**
+	 * Filter Distributor capabilities allowed to push content.
+	 *
+	 * @since 1.0.0
+	 *
+	 * @param string 'manage_options' The capability allowed to push content.
+	 *
+	 * @return string The capability allowed to push content.
+	 */
+	if ( current_user_can( apply_filters( 'dt_push_capabilities', 'manage_options' ) ) ) {
+		return true;
+	}
+
+	$allowed_roles = get_post_meta( $connection_id, 'dt_external_connection_allowed_roles', true );
+	if ( empty( $allowed_roles ) ) {
+		$allowed_roles = array( 'administrator', 'editor' );
+	}
+
+	return count( array_intersect( (array) wp_get_current_user()->roles, (array) $allowed_roles ) ) > 0;
+}
+
+/**
  * Handle ajax pushing
  *
  * @since  0.8
@@ -252,6 +263,11 @@ function get_connections() {
 function ajax_push() {
 	if ( ! check_ajax_referer( 'dt-push', 'nonce', false ) ) {
 		wp_send_json_error( new \WP_Error( 'invalid-referral', __( 'Invalid Ajax referer.', 'distributor' ) ) );
+		exit;
+	}
+
+	if ( ! current_user_can( Utils\get_syndicatable_capability() ) ) {
+		wp_send_json_error( new \WP_Error( 'insufficient-permissions', __( 'You do not have permission to push this post.', 'distributor' ) ) );
 		exit;
 	}
 
@@ -265,10 +281,38 @@ function ajax_push() {
 		exit;
 	}
 
+	$push_post = get_post( intval( $_POST['postId'] ) );
+
+	if ( ! in_array( $push_post->post_status, Utils\distributable_post_statuses(), true ) ) {
+		wp_send_json_error( new \WP_Error( 'invalid-post-status', __( 'This post is not in a status that can be distributed.', 'distributor' ) ) );
+		exit;
+	}
+
 	if ( empty( $_POST['connections'] ) ) {
 		wp_send_json_error( new \WP_Error( 'no-connection', __( 'No connection provided.', 'distributor' ) ) );
 		exit;
 	}
+
+	$push_post_status = 'publish';
+
+	if ( ! empty( $_POST['postStatus'] ) ) {
+		$push_post_status = sanitize_key( wp_unslash( $_POST['postStatus'] ) );
+	}
+
+	/*
+	 * Distributable posts that have not been published are pushed as a draft.
+	 *
+	 * Distributor does not require the capability to publish posts, so a user
+	 * who can not publish a post locally must not be able to publish it on the
+	 * destination site.
+	 *
+	 * Only published posts are distributable by default, so this applies to
+	 * sites filtering additional statuses in via `dt_distributable_post_statuses`.
+	 */
+	if ( 'publish' !== $push_post->post_status ) {
+		$push_post_status = 'draft';
+	}
+
 	$connections = array_filter( array_map( 'distributor_sanitize_connection', wp_unslash( $_POST['connections'] ) ) );
 
 	$connection_map = get_post_meta( intval( $_POST['postId'] ), 'dt_connection_map', true );
@@ -286,9 +330,24 @@ function ajax_push() {
 
 	$external_push_results = array();
 	$internal_push_results = array();
+	$post_type_object      = get_post_type_object( get_post_type( intval( $_POST['postId'] ) ) );
 
 	foreach ( $connections as $connection ) {
 		if ( 'external' === $connection['type'] ) {
+			if ( ! can_push_to_external_connection( $connection['id'] ) ) {
+				continue;
+			}
+
+			// Only users who can publish locally may push a published, scheduled or private post.
+			if ( in_array( $push_post_status, array( 'publish', 'future', 'private' ), true ) && ! current_user_can( $post_type_object->cap->publish_posts ) ) {
+				$external_push_results[ (int) $connection['id'] ] = array(
+					'date'   => gmdate( 'F j, Y g:i a' ),
+					'status' => 'fail',
+					'errors' => array( __( 'Sorry, you are not allowed to publish posts in this post type.', 'distributor' ) ),
+				);
+				continue;
+			}
+
 			$external_connection_type = get_post_meta( $connection['id'], 'dt_external_connection_type', true );
 			$external_connection_url  = get_post_meta( $connection['id'], 'dt_external_connection_url', true );
 			$external_connection_auth = get_post_meta( $connection['id'], 'dt_external_connection_auth', true );
@@ -310,9 +369,7 @@ function ajax_push() {
 					$push_args['remote_post_id'] = (int) $connection_map['external'][ (int) $connection['id'] ]['post_id'];
 				}
 
-				if ( ! empty( $_POST['postStatus'] ) ) {
-					$push_args['post_status'] = sanitize_key( wp_unslash( $_POST['postStatus'] ) );
-				}
+				$push_args['post_status'] = $push_post_status;
 
 				$remote_post = $external_connection->push( intval( $_POST['postId'] ), $push_args );
 
@@ -355,9 +412,7 @@ function ajax_push() {
 				$push_args['remote_post_id'] = (int) $connection_map['internal'][ (int) $connection['id'] ]['post_id'];
 			}
 
-			if ( ! empty( $_POST['postStatus'] ) ) {
-				$push_args['post_status'] = sanitize_key( wp_unslash( $_POST['postStatus'] ) );
-			}
+			$push_args['post_status'] = $push_post_status;
 
 			if ( get_current_blog_id() == $connection['id'] ) {
 				// Unable to push to current blog.

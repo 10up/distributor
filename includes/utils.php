@@ -151,6 +151,28 @@ function is_dt_debug() {
 }
 
 /**
+ * Get the capability required to syndicate content.
+ *
+ * @since 2.4.0
+ *
+ * @return string The capability required to syndicate content.
+ */
+function get_syndicatable_capability() {
+	/**
+	 * Filter Distributor capabilities allowed to syndicate content.
+	 *
+	 * @hook dt_syndicatable_capabilities
+	 *
+	 * @tutorial snippets
+	 *
+	 * @param string edit_posts The capability allowed to syndicate content.
+	 *
+	 * @return string The capability allowed to syndicate content.
+	 */
+	return apply_filters( 'dt_syndicatable_capabilities', 'edit_posts' );
+}
+
+/**
  * Given an array of meta, set meta to another post.
  *
  * Don't copy in excluded (Distributor) meta.
@@ -1117,6 +1139,7 @@ function set_media( $post_id, $media, $args = [] ) {
 
 	foreach ( $media as $media_item ) {
 		$args['source_file'] = $media_item['source_file'];
+		$update_media        = true;
 
 		// Delete duplicate if it exists (if filter set to true)
 		/**
@@ -1141,7 +1164,10 @@ function set_media( $post_id, $media, $args = [] ) {
 			// Check if the media is already existing on the site. If it is, return the media ID.
 			$image_id = get_attachment_id_by_original_data( $media_item['id'], $media_item['source_url'] );
 
-			if ( ! $image_id ) {
+			if ( $image_id ) {
+				// Reuse media attached to another post, but don't modify it.
+				$update_media = (int) get_post_field( 'post_parent', $image_id ) === (int) $post_id;
+			} else {
 				$image_id = process_media( $media_item['source_url'], $post_id, $args );
 			}
 		} else {
@@ -1153,22 +1179,26 @@ function set_media( $post_id, $media, $args = [] ) {
 			continue;
 		}
 
-		update_post_meta( $image_id, 'dt_original_media_url', $media_item['source_url'] );
-		update_post_meta( $image_id, 'dt_original_media_id', $media_item['id'] );
-
 		if ( $media_item['featured'] ) {
 			$found_featured_image = true;
 			set_post_thumbnail( $post_id, $image_id );
 		}
 
-		// Transfer all meta
-		if ( isset( $media_item['meta'] ) ) {
-			set_meta( $image_id, $media_item['meta'] );
-		}
-
 		// Save the images that we need to try updating in the content.
 		if ( 'featured' !== $settings['media_handling'] ) {
 			$image_urls_to_update[ $image_id ] = $media_item;
+		}
+
+		if ( ! $update_media ) {
+			continue;
+		}
+
+		update_post_meta( $image_id, 'dt_original_media_url', $media_item['source_url'] );
+		update_post_meta( $image_id, 'dt_original_media_id', $media_item['id'] );
+
+		// Transfer all meta
+		if ( isset( $media_item['meta'] ) ) {
+			set_meta( $image_id, $media_item['meta'] );
 		}
 
 		// Transfer post properties

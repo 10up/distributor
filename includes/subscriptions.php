@@ -213,8 +213,8 @@ function delete_subscriptions( $post_id ) {
 			}
 
 			// We need to ensure any remote post is unlinked to this post
-			wp_remote_post(
-				untrailingslashit( $target_url ) . '/wp/v2/dt_subscription/receive',
+			send_to_subscription_target(
+				$target_url,
 				[
 					// phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout
 					'timeout'  => 5,
@@ -231,6 +231,68 @@ function delete_subscriptions( $post_id ) {
 			);
 		}
 	}
+}
+
+/**
+ * Determine if a URL is the URL of a configured external connection.
+ *
+ * @since 2.4.0
+ *
+ * @param string $url URL to check.
+ * @return bool
+ */
+function is_external_connection_url( $url ) {
+	$urls = array( untrailingslashit( $url ), trailingslashit( $url ) );
+
+	$connections = new \WP_Query(
+		array(
+			'post_type'              => 'dt_ext_connection',
+			'post_status'            => 'any',
+			'fields'                 => 'ids',
+			'posts_per_page'         => 20,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+			'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				array(
+					'key'     => 'dt_external_connection_url',
+					'value'   => $urls,
+					'compare' => 'IN',
+				),
+			),
+		)
+	);
+
+	/*
+	 * The database comparison follows the column's collation, which commonly
+	 * ignores case and accents, so it can match a different host name. Only
+	 * treat the URL as a connection's if it is an exact match.
+	 */
+	foreach ( $connections->posts as $connection_id ) {
+		if ( in_array( get_post_meta( $connection_id, 'dt_external_connection_url', true ), $urls, true ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Send a request to a subscription's receive endpoint.
+ *
+ * @since 2.4.0
+ *
+ * @param string $target_url Subscription target URL.
+ * @param array  $args       Request arguments.
+ * @return array|\WP_Error The response or WP_Error on failure.
+ */
+function send_to_subscription_target( $target_url, $args ) {
+	$url = untrailingslashit( $target_url ) . '/wp/v2/dt_subscription/receive';
+
+	if ( is_external_connection_url( $target_url ) ) {
+		return wp_remote_post( $url, $args );
+	}
+
+	return wp_safe_remote_post( $url, $args );
 }
 
 /**
@@ -319,10 +381,7 @@ function send_notifications( $post ) {
 			],
 		];
 
-		$request = wp_remote_post(
-			untrailingslashit( $target_url ) . '/wp/v2/dt_subscription/receive',
-			$post_arguments
-		);
+		$request = send_to_subscription_target( $target_url, $post_arguments );
 
 		if ( ! is_wp_error( $request ) ) {
 			$response_code = wp_remote_retrieve_response_code( $request );

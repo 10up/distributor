@@ -4,9 +4,9 @@
  * Plugin URI:        https://github.com/10up/distributor
  * Update URI:        https://distributorplugin.com
  * Description:       Makes it easy to distribute and reuse content across your websites, whether inside of a multisite or across the web.
- * Version:           2.3.2
- * Requires at least: 6.8
- * Requires PHP:      7.4
+ * Version:           2.4.0
+ * Requires at least: 7.0
+ * Requires PHP:      8.2
  * Author:            10up Inc.
  * Author URI:        https://distributorplugin.com
  * License:           GPLv2 or later
@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-define( 'DT_VERSION', '2.3.2' );
+define( 'DT_VERSION', '2.4.0' );
 define( 'DT_PLUGIN_FILE', preg_replace( '#^.*plugins/(.*)$#i', '$1', __FILE__ ) );
 define( 'DT_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DT_PLUGIN_FULL_FILE', __FILE__ );
@@ -50,7 +50,7 @@ if ( is_multisite() && isset( $active_plugins[ plugin_basename( __FILE__ ) ] ) )
  * @return string Minimum version required.
  */
 function minimum_wp_requirement() {
-	return '6.5';
+	return '7.0';
 }
 
 /**
@@ -61,7 +61,7 @@ function minimum_wp_requirement() {
  * @return string Minimum version required.
  */
 function minimum_php_requirement() {
-	return '7.4';
+	return '8.2';
 }
 
 /**
@@ -88,7 +88,7 @@ function site_meets_php_requirements() {
 }
 
 /**
- * Require PHP 7.4+, WP 6.5+ - throw an error if the plugin is activated on an older version.
+ * Require PHP 8.2+, WP 7.0+ - throw an error if the plugin is activated on an older version.
  */
 register_activation_hook(
 	__FILE__,

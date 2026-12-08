@@ -19,7 +19,7 @@ on:
 jobs:
   phpunit:
     name: WP ${{ inputs.wp-version }} / PHP ${{ inputs.php-version }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       DB_DATABASE: wordpress_test
       DB_USER: root
@@ -56,7 +56,7 @@ jobs:
         bash tests/bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 ${{ inputs.wp-version }}
 
     - name: PHPUnit
-      run: './vendor/bin/phpunit -c phpunit-wp-integration.xml.dist'
+      run: './vendor/bin/phpunit'
       env:
         WP_TESTS_DIR: ${{ runner.temp }}/wordpress-tests-lib
         WP_CORE_DIR: ${{ runner.temp }}/wordpress

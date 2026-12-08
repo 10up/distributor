@@ -145,6 +145,11 @@ abstract class ExternalConnection extends Connection {
 			$external_connection_id = $external_connection_id->ID;
 		}
 
+		// Connection details are read from post meta, so only trust them on a connection post.
+		if ( 'dt_ext_connection' !== get_post_type( $external_connection_id ) ) {
+			return new \WP_Error( 'external_connection_not_found', esc_html__( 'External connection not found.', 'distributor' ) );
+		}
+
 		$type = get_post_meta( $external_connection_id, 'dt_external_connection_type', true );
 		$url  = get_post_meta( $external_connection_id, 'dt_external_connection_url', true );
 		$auth = get_post_meta( $external_connection_id, 'dt_external_connection_auth', true );

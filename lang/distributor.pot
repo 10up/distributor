@@ -2,40 +2,40 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Distributor 2.3.2\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/distributor\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-23T15:33:58+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-08T18:23:53+00:00\n"
+"Project-Id-Version: Distributor 2.4.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/distributor\n"
 "X-Domain: distributor\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: distributor.php
+#: distributor.php:3
 msgid "Distributor"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: distributor.php
+#: distributor.php:4
 msgid "https://github.com/10up/distributor"
 msgstr ""
 
 #. Description of the plugin
-#: distributor.php
+#: distributor.php:6
 msgid "Makes it easy to distribute and reuse content across your websites, whether inside of a multisite or across the web."
 msgstr ""
 
 #. Author of the plugin
-#: distributor.php
+#: distributor.php:10
 msgid "10up Inc."
 msgstr ""
 
 #. Author URI of the plugin
-#: distributor.php
+#: distributor.php:11
 msgid "https://distributorplugin.com"
 msgstr ""
 
@@ -122,8 +122,8 @@ msgstr ""
 
 #: includes/classes/API/SubscriptionsController.php:164
 #: includes/classes/API/SubscriptionsController.php:171
-#: includes/classes/API/SubscriptionsController.php:475
-#: includes/classes/API/SubscriptionsController.php:481
+#: includes/classes/API/SubscriptionsController.php:479
+#: includes/classes/API/SubscriptionsController.php:485
 #: release/includes/classes/API/SubscriptionsController.php:164
 #: release/includes/classes/API/SubscriptionsController.php:171
 #: release/includes/classes/API/SubscriptionsController.php:475
@@ -141,36 +141,36 @@ msgstr ""
 msgid "No post data for update."
 msgstr ""
 
-#: includes/classes/API/SubscriptionsController.php:382
+#: includes/classes/API/SubscriptionsController.php:386
 #: release/includes/classes/API/SubscriptionsController.php:382
 msgid "Sorry, you are not allowed to create subscriptions."
 msgstr ""
 
-#: includes/classes/API/SubscriptionsController.php:389
-#: includes/classes/API/SubscriptionsController.php:488
-#: includes/classes/API/SubscriptionsController.php:505
+#: includes/classes/API/SubscriptionsController.php:393
+#: includes/classes/API/SubscriptionsController.php:492
+#: includes/classes/API/SubscriptionsController.php:509
 #: release/includes/classes/API/SubscriptionsController.php:389
 #: release/includes/classes/API/SubscriptionsController.php:488
 #: release/includes/classes/API/SubscriptionsController.php:505
 msgid "Invalid post ID."
 msgstr ""
 
-#: includes/classes/API/SubscriptionsController.php:398
+#: includes/classes/API/SubscriptionsController.php:402
 #: release/includes/classes/API/SubscriptionsController.php:398
 msgid "Sorry, you are not allowed to create subscriptions for this post."
 msgstr ""
 
-#: includes/classes/API/SubscriptionsController.php:413
+#: includes/classes/API/SubscriptionsController.php:417
 #: release/includes/classes/API/SubscriptionsController.php:413
 msgid "Cannot create existing subscription."
 msgstr ""
 
-#: includes/classes/API/SubscriptionsController.php:417
+#: includes/classes/API/SubscriptionsController.php:421
 #: release/includes/classes/API/SubscriptionsController.php:417
 msgid "Subscription post does not exist."
 msgstr ""
 
-#: includes/classes/API/SubscriptionsController.php:424
+#: includes/classes/API/SubscriptionsController.php:428
 #: release/includes/classes/API/SubscriptionsController.php:424
 msgid "Invalid target URL."
 msgstr ""
@@ -308,17 +308,18 @@ msgstr ""
 msgid "Call to undefined method %s"
 msgstr ""
 
-#: includes/classes/DistributorPost.php:274
+#: includes/classes/DistributorPost.php:273
 #: release/includes/classes/DistributorPost.php:274
 msgid "DistributorPost object was called from a switched site."
 msgstr ""
 
-#: includes/classes/ExternalConnection.php:154
+#: includes/classes/ExternalConnection.php:150
+#: includes/classes/ExternalConnection.php:159
 #: release/includes/classes/ExternalConnection.php:154
 msgid "External connection not found."
 msgstr ""
 
-#: includes/classes/ExternalConnection.php:160
+#: includes/classes/ExternalConnection.php:165
 #: release/includes/classes/ExternalConnection.php:160
 msgid "External connection type is not registered."
 msgstr ""
@@ -653,14 +654,17 @@ msgid "Reset Filters"
 msgstr ""
 
 #: dist/js/admin-external-connection.min.js:1
+#: release/dist/js/admin-external-connection.min.js:1
 msgid "Changing this URL will send your existing credentials to the updated site."
 msgstr ""
 
 #: dist/js/admin-external-connection.min.js:1
+#: release/dist/js/admin-external-connection.min.js:1
 msgid "Proceed with checking credentials against this new URL?"
 msgstr ""
 
 #: dist/js/admin-external-connection.min.js:1
+#: release/dist/js/admin-external-connection.min.js:1
 msgid "Changing this URL will send your existing credentials to the updated site. Proceed with checking credentials against this new URL?"
 msgstr ""
 
@@ -844,8 +848,7 @@ msgid "Unlinked Content"
 msgstr ""
 
 #: dist/js/gutenberg-plugin.min.js:6
-#: release/dist/js/gutenberg-plugin.min.js:1
-msgid "Pulled Content"
+msgid "Content Distribution"
 msgstr ""
 
 #. translators: 1) Source of content, 2) Distributor post type singular name.
@@ -906,3 +909,7 @@ msgid "Selected connection (%d)"
 msgid_plural "Selected connections (%d)"
 msgstr[0] ""
 msgstr[1] ""
+
+#: release/dist/js/gutenberg-plugin.min.js:1
+msgid "Pulled Content"
+msgstr ""
