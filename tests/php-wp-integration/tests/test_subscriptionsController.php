@@ -34,6 +34,13 @@ class Test_SubscriptionsController extends WP_UnitTestCase {
 	const SIGNATURE = 'the-real-signature';
 
 	/**
+	 * Raw block content containing markup that requires unfiltered_html.
+	 *
+	 * @var string
+	 */
+	const RAW_CONTENT = '<!-- wp:html --><script>alert(1)</script><!-- /wp:html -->';
+
+	/**
 	 * Set up.
 	 */
 	public function set_up() {
@@ -673,7 +680,7 @@ class Test_SubscriptionsController extends WP_UnitTestCase {
 				'signature' => self::SIGNATURE,
 				'post_data' => array(
 					'content'                 => 'Rendered content',
-					'distributor_raw_content' => '<!-- wp:html --><script>alert(1)</script><!-- /wp:html -->',
+					'distributor_raw_content' => self::RAW_CONTENT,
 				),
 			)
 		);
@@ -693,7 +700,11 @@ class Test_SubscriptionsController extends WP_UnitTestCase {
 		$author_id = self::factory()->user->create( array( 'role' => 'author' ) );
 
 		$this->assertFalse( user_can( $author_id, 'unfiltered_html' ), 'Author should not have unfiltered_html.' );
-		$this->assertSame( '<!-- wp:html -->alert(1)<!-- /wp:html -->', $this->receive_raw_content( $author_id ), 'Raw content should be filtered.' );
+		// Compare against KSES rather than a literal: core trunk (r64233 and follow-ups)
+		// also strips the contents of SCRIPT elements, older versions strip only the tags.
+		$content = $this->receive_raw_content( $author_id );
+		$this->assertStringNotContainsString( '<script', $content, 'Script tags should be removed.' );
+		$this->assertSame( wp_kses_post( self::RAW_CONTENT ), $content, 'Raw content should be filtered as for any other save.' );
 	}
 
 	/**
@@ -707,7 +718,7 @@ class Test_SubscriptionsController extends WP_UnitTestCase {
 		}
 
 		$this->assertTrue( user_can( $author_id, 'unfiltered_html' ), 'Author should have unfiltered_html.' );
-		$this->assertSame( '<!-- wp:html --><script>alert(1)</script><!-- /wp:html -->', $this->receive_raw_content( $author_id ), 'Raw content should be stored verbatim.' );
+		$this->assertSame( self::RAW_CONTENT, $this->receive_raw_content( $author_id ), 'Raw content should be stored verbatim.' );
 	}
 
 	/**
