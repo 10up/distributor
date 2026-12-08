@@ -205,7 +205,7 @@ function screen_option() {
 /**
  * Get the internal connection for a site the current user is authorized to pull from.
  *
- * @since x.x.x
+ * @since 2.4.0
  *
  * @param int $blog_id Site ID.
  * @return \Distributor\InternalConnections\NetworkSiteConnection|false Connection, or false if not authorized.

@@ -336,7 +336,7 @@ function unlink() {
 /**
  * Determine if the original post is still linked to the current post.
  *
- * @since x.x.x
+ * @since 2.4.0
  *
  * @param int $post_id Post ID.
  * @return bool

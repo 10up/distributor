@@ -220,7 +220,7 @@ function get_connections() {
 /**
  * Determine if the current user can push to an external connection.
  *
- * @since x.x.x
+ * @since 2.4.0
  *
  * @param int $connection_id External connection post ID.
  * @return bool

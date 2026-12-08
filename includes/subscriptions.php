@@ -236,7 +236,7 @@ function delete_subscriptions( $post_id ) {
 /**
  * Determine if a URL is the URL of a configured external connection.
  *
- * @since x.x.x
+ * @since 2.4.0
  *
  * @param string $url URL to check.
  * @return bool
@@ -279,7 +279,7 @@ function is_external_connection_url( $url ) {
 /**
  * Send a request to a subscription's receive endpoint.
  *
- * @since x.x.x
+ * @since 2.4.0
  *
  * @param string $target_url Subscription target URL.
  * @param array  $args       Request arguments.
