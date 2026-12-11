@@ -211,6 +211,97 @@ class Test_WordPressExternalConnection extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test a filter can change the post type used on the remote site.
+	 */
+	public function test_push_maps_post_type() {
+		$connection = $this->get_connection();
+		$page_id    = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_title'   => 'Source page title',
+				'post_content' => 'Source page content',
+			)
+		);
+
+		$map_post_type = function ( $post_body ) {
+			if ( isset( $post_body['type'] ) && 'page' === $post_body['type'] ) {
+				$post_body['type'] = 'post';
+			}
+
+			return $post_body;
+		};
+		add_filter( 'dt_push_post_args', $map_post_type );
+
+		try {
+			$result = $connection->push( $page_id );
+		} finally {
+			remove_filter( 'dt_push_post_args', $map_post_type );
+		}
+
+		$this->assertIsArray( $result, 'Push should succeed.' );
+		$this->assertArrayNotHasKey( 'push-errors', $result, 'Push should not report errors.' );
+
+		switch_to_blog( self::$remote_blog_id );
+		$remote_post = get_post( $result['id'] );
+		restore_current_blog();
+
+		$this->assertSame( 'Source page title', $remote_post->post_title, 'Remote post should have the source title.' );
+		$this->assertSame( 'post', $remote_post->post_type, 'Remote post should use the mapped post type.' );
+	}
+
+	/**
+	 * Test a mapped post type missing on the remote site is reported.
+	 */
+	public function test_push_mapped_post_type_missing_returns_error() {
+		$connection = $this->get_connection();
+		$page_id    = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'Missing remote type page',
+			)
+		);
+
+		$map_post_type = function ( $post_body ) {
+			$post_body['type'] = 'dt_missing_type';
+
+			return $post_body;
+		};
+		add_filter( 'dt_push_post_args', $map_post_type );
+
+		try {
+			$result = $connection->push( $page_id );
+		} finally {
+			remove_filter( 'dt_push_post_args', $map_post_type );
+		}
+
+		$this->assertWPError( $result, 'Push should fail when the remote post type does not exist.' );
+		$this->assertSame( 'no-push-post-type', $result->get_error_code(), 'Push should report the missing remote endpoint.' );
+	}
+
+	/**
+	 * Test pushing keeps the local post type when no filter changes it.
+	 */
+	public function test_push_keeps_local_post_type() {
+		$connection = $this->get_connection();
+		$page_id    = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'Default page title',
+			)
+		);
+
+		$result = $connection->push( $page_id );
+
+		$this->assertIsArray( $result, 'Push should succeed.' );
+
+		switch_to_blog( self::$remote_blog_id );
+		$remote_post = get_post( $result['id'] );
+		restore_current_blog();
+
+		$this->assertSame( 'page', $remote_post->post_type, 'Remote post should use the local post type.' );
+	}
+
+	/**
 	 * Test pushing a post that has already been pushed updates the remote post.
 	 */
 	public function test_push_updates_existing_remote_post() {
