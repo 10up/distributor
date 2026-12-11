@@ -94,6 +94,42 @@ class Test_NetworkSiteConnections extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test a filter can change the post type used on the destination site.
+	 */
+	public function test_push_maps_post_type() {
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'Mapped page title',
+			)
+		);
+
+		$map_post_type = function ( $post_body ) {
+			if ( isset( $post_body['post_type'] ) && 'page' === $post_body['post_type'] ) {
+				$post_body['post_type'] = 'post';
+			}
+
+			return $post_body;
+		};
+		add_filter( 'dt_push_post_args', $map_post_type );
+
+		try {
+			$push_result = self::$connection_obj->push( $page_id );
+		} finally {
+			remove_filter( 'dt_push_post_args', $map_post_type );
+		}
+
+		$this->assertIsArray( $push_result, 'NetworkSiteConnection::push() should return an array' );
+
+		switch_to_blog( self::$blog_id );
+		$pushed_post = get_post( $push_result['id'] );
+		restore_current_blog();
+
+		$this->assertSame( 'Mapped page title', $pushed_post->post_title, 'Pushed post should have the source title.' );
+		$this->assertSame( 'post', $pushed_post->post_type, 'Pushed post should use the mapped post type.' );
+	}
+
+	/**
 	 * Test pulling from an internal site.
 	 */
 	public function test_pull() {
