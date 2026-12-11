@@ -133,7 +133,14 @@ Distributor does not "bring along" parent (or child posts). If your post (or cus
 
 ### Custom Post Type Support
 
-Internal Connections (multisite) support multiple post types. In order for distribution to work with External Connections that have custom post type content, that post type needs to be registered with the argument `show_in_rest => true` on the external site.
+Internal Connections (multisite) support multiple post types. For External Connections, a custom post type has to meet a few conditions before it can be distributed:
+
+* It needs to be registered with the argument `show_in_rest => true` on both sites.
+* It needs to be publicly queryable on the external site (`public => true`, or `publicly_queryable => true`). Custom post types registered with ACF need the `Public` setting turned on.
+* It needs to be registered with the same name on both sites.
+* The user for the connection needs to be able to edit and publish that post type on the external site.
+
+The "Post types permissions" table on the connection screen shows the result from the external site. A `No` in that table means one of the conditions above is not met.
 
 ### Unable to Push to New Custom Post Types
 
