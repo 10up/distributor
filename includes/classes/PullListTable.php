@@ -575,7 +575,6 @@ class PullListTable extends \WP_List_Table {
 			$remote_get_args['post_type'] = [ $remote_get_args['post_type'] ];
 		}
 
-		$total_items   = 0;
 		$response_data = array();
 
 		// Setup remote connection from the connection object.
@@ -584,10 +583,15 @@ class PullListTable extends \WP_List_Table {
 		// Check and throw error if there is one.
 		if ( is_wp_error( $remote_get ) ) {
 			$this->pull_error = $remote_get->get_error_messages();
-		}
+			$total_items      = 0;
+		} else {
+			// Pulled and skipped views get their total from the sync log, the rest from the remote.
+			if ( false === $total_items ) {
+				$total_items = $remote_get['total_items'];
+			}
 
-		$total_items   = $remote_get['total_items'];
-		$response_data = array_merge( $response_data, array_values( $remote_get['items'] ) );
+			$response_data = array_merge( $response_data, array_values( $remote_get['items'] ) );
+		}
 
 		$this->set_pagination_args(
 			[
