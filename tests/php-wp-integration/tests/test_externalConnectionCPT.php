@@ -8,7 +8,7 @@
 namespace Distributor\IntegrationTests;
 
 use WP_UnitTestCase;
-use Distributor\Connections;
+use Distributor\ExternalConnections\WordPressExternalConnection;
 
 /**
  * Integration tests for the External Connection details meta box.
@@ -21,18 +21,13 @@ class Test_ExternalConnectionCPT extends WP_UnitTestCase {
 	 */
 	public function set_up() {
 		parent::set_up();
-		Connections::factory()->register( '\\' . Test_External_Connection::class );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 	}
 
 	/**
 	 * Tear down.
-	 *
-	 * The registry is a singleton, so remove the test connection to avoid
-	 * leaking it into other tests.
 	 */
 	public function tear_down() {
-		unset( Connections::factory()->connections[ Test_External_Connection::$slug ] );
 		wp_set_current_user( 0 );
 		parent::tear_down();
 	}
@@ -49,7 +44,17 @@ class Test_ExternalConnectionCPT extends WP_UnitTestCase {
 				'post_type'   => 'dt_ext_connection',
 				'post_title'  => 'Test external connection',
 				'post_status' => 'publish',
-				'meta_input'  => $meta,
+				'meta_input'  => array_merge(
+					array(
+						'dt_external_connection_type' => WordPressExternalConnection::$slug,
+						'dt_external_connection_url'  => 'http://example.com/wp-json',
+						'dt_external_connection_auth' => array(
+							'username' => 'admin',
+							'password' => 'password',
+						),
+					),
+					$meta
+				),
 			)
 		);
 
@@ -65,9 +70,7 @@ class Test_ExternalConnectionCPT extends WP_UnitTestCase {
 	public function test_post_type_permissions_explanation_rendered() {
 		$output = $this->render_meta_box(
 			array(
-				'dt_external_connection_type' => Test_External_Connection::$slug,
-				'dt_external_connection_url'  => 'http://example.com/wp-json',
-				'dt_external_connections'     => array(
+				'dt_external_connections' => array(
 					'can_get'          => array( 'post' ),
 					'can_post'         => array( 'post' ),
 					'is_authenticated' => 'yes',
@@ -102,12 +105,7 @@ class Test_ExternalConnectionCPT extends WP_UnitTestCase {
 	 * Test the explanation is not rendered when the connection has no status.
 	 */
 	public function test_post_type_permissions_explanation_hidden_without_status() {
-		$output = $this->render_meta_box(
-			array(
-				'dt_external_connection_type' => Test_External_Connection::$slug,
-				'dt_external_connection_url'  => 'http://example.com/wp-json',
-			)
-		);
+		$output = $this->render_meta_box();
 
 		$this->assertStringNotContainsString( 'Post types permissions', $output, 'Permissions table should not be rendered without a connection status.' );
 	}
