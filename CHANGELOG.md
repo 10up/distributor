@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file, per [the Ke
 
 ## [Unreleased] - TBD
 
+### Fixed
+- The external connections list table no longer shows an Edit row action with an empty href to users who cannot edit the connection ([#463](https://github.com/10up/distributor/issues/463)).
+
 ## [2.4.0] - 2026-12-08
 **Note that this release bumps the PHP minimum supported version from 7.4 to 8.2 and the WordPress minimum supported version from 6.8 to 7.0.**
 
