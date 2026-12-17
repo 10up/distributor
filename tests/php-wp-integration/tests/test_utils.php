@@ -482,6 +482,72 @@ class Test_Utils extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test set media reuses, but does not modify, media that exists on the
+	 * site (matched by the original remote ID/URL) but is attached to a
+	 * different post.
+	 *
+	 * @group Utils
+	 */
+	public function test_set_media_does_not_modify_media_attached_to_another_post() {
+		$post_id       = self::$post_id;
+		$other_post_id = $this->factory()->post->create();
+
+		$existing_media_id = $this->factory()->attachment->create_object(
+			'test-image.jpg',
+			$other_post_id,
+			array(
+				'post_title'     => 'Original title',
+				'post_content'   => 'Original content',
+				'post_excerpt'   => 'Original caption',
+				'post_mime_type' => 'image/jpeg',
+			)
+		);
+		update_post_meta( $existing_media_id, 'dt_original_media_id', 55 );
+		update_post_meta( $existing_media_id, 'dt_original_media_url', 'http://example.com/mediaitem.jpg' );
+		update_post_meta( $existing_media_id, '_wp_attachment_image_alt', 'Original alt' );
+
+		$media_item = array(
+			'id'          => 55,
+			'source_url'  => 'http://other.example.com/mediaitem.jpg',
+			'source_file' => '',
+			'featured'    => true,
+			'title'       => 'New title',
+			'description' => array( 'raw' => 'New content' ),
+			'caption'     => array( 'raw' => 'New caption' ),
+			'meta'        => array(
+				'_wp_attachment_image_alt' => array( 'New alt' ),
+				'new_meta'                 => array( 'New meta' ),
+			),
+		);
+
+		set_media( $post_id, array( $media_item ), array( 'use_filesystem' => false ) );
+
+		// The pre-existing attachment should be reused rather than duplicated.
+		$this->assertSame(
+			array( $existing_media_id ),
+			get_posts(
+				array(
+					'post_type'   => 'attachment',
+					'numberposts' => 200,
+					'fields'      => 'ids',
+				)
+			),
+			'Media item should not be duplicated.'
+		);
+		$this->assertSame( $existing_media_id, (int) get_post_thumbnail_id( $post_id ), 'Post should use the existing media ID for thumbnail.' );
+
+		// But it should not be modified.
+		$existing_media = get_post( $existing_media_id );
+		$this->assertSame( $other_post_id, $existing_media->post_parent, 'Media parent should not change.' );
+		$this->assertSame( 'Original title', $existing_media->post_title, 'Media title should not change.' );
+		$this->assertSame( 'Original content', $existing_media->post_content, 'Media content should not change.' );
+		$this->assertSame( 'Original caption', $existing_media->post_excerpt, 'Media excerpt should not change.' );
+		$this->assertSame( 'http://example.com/mediaitem.jpg', get_post_meta( $existing_media_id, 'dt_original_media_url', true ), 'Original media URL should not change.' );
+		$this->assertSame( 'Original alt', get_post_meta( $existing_media_id, '_wp_attachment_image_alt', true ), 'Media meta should not change.' );
+		$this->assertSame( array(), get_post_meta( $existing_media_id, 'new_meta', false ), 'Media meta should not be added.' );
+	}
+
+	/**
 	 * Test set media downloads and sideloads media that doesn't already
 	 * exist on the site.
 	 *

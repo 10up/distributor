@@ -251,20 +251,19 @@ class DistributorPost {
 	 *
 	 * @param string $name      Method name.
 	 * @param array  $arguments Method arguments.
+	 * @throws \Error When the method does not exist.
 	 */
 	public function __call( $name, $arguments ) {
 		$switched  = false;
 		$cache_key = md5( "{$name}::" . wp_json_encode( $arguments ) );
 		if ( ! method_exists( $this, $name ) ) {
 			// Emulate default behavior of calling non existent method (a fatal error).
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error
-			trigger_error(
+			throw new \Error(
 				sprintf(
 					/* translators: %s: method name */
 					esc_html__( 'Call to undefined method %s', 'distributor' ),
 					esc_html( __CLASS__ . '::' . $name . '()' )
-				),
-				E_USER_ERROR
+				)
 			);
 		}
 

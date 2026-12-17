@@ -12,7 +12,7 @@
 
 namespace Distributor;
 
-use YahnisElsts\PluginUpdateChecker\v5p7\PucFactory;
+use YahnisElsts\PluginUpdateChecker\v6p0\PucFactory;
 
 /**
  * PSR-4 autoloading
@@ -140,7 +140,7 @@ add_action(
 	}
 );
 
-if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v5p7\\PucFactory' ) ) {
+if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v6p0\\PucFactory' ) ) {
 	/**
 	 * Enable updates if we have a valid license
 	 */

@@ -54,7 +54,7 @@ function setup() {
  */
 function filter_distributor_content( $prepared_post, $request ) {
 	// Make sure this is a Distributor push.
-	if ( ! empty( $request['distributor_original_source_id'] ) ) {
+	if ( ! empty( $request['distributor_original_source_id'] ) && can_receive_push( $prepared_post->post_type ) ) {
 		// Process the registered distributor data.
 		$registered_data = distributor_get_registered_data();
 		if ( ! empty( $registered_data ) ) {
@@ -103,6 +103,10 @@ function process_distributor_attributes( $post, $request, $update ) {
 	 * Not Distributor push so ignore it. Other things use the REST API besides Distributor.
 	 */
 	if ( empty( $request['distributor_original_source_id'] ) ) {
+		return;
+	}
+
+	if ( ! can_receive_push( $post->post_type ) ) {
 		return;
 	}
 
@@ -157,6 +161,24 @@ function process_distributor_attributes( $post, $request, $update ) {
 	 * @param bool            $update  True when creating a post, false when updating.
 	 */
 	do_action( 'dt_process_distributor_attributes', $post, $request, $update );
+}
+
+/**
+ * Determine if the current user is allowed to receive a Distributor push.
+ *
+ * @since 2.4.0
+ *
+ * @param string $post_type Post type being received.
+ * @return bool
+ */
+function can_receive_push( $post_type ) {
+	$post_type_object = get_post_type_object( $post_type );
+
+	if ( ! $post_type_object ) {
+		return false;
+	}
+
+	return current_user_can( $post_type_object->cap->publish_posts );
 }
 
 /**

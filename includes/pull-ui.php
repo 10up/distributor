@@ -203,6 +203,26 @@ function screen_option() {
 }
 
 /**
+ * Get the internal connection for a site the current user is authorized to pull from.
+ *
+ * @since 2.4.0
+ *
+ * @param int $blog_id Site ID.
+ * @return \Distributor\InternalConnections\NetworkSiteConnection|false Connection, or false if not authorized.
+ */
+function get_authorized_internal_connection( $blog_id ) {
+	global $connection_list_table;
+
+	foreach ( $connection_list_table->connection_objects as $connection ) {
+		if ( is_a( $connection, '\Distributor\InternalConnections\NetworkSiteConnection' ) && (int) $connection->site->blog_id === (int) $blog_id ) {
+			return $connection;
+		}
+	}
+
+	return false;
+}
+
+/**
  * Process content changing actions
  *
  * @since  0.8
@@ -258,8 +278,12 @@ function process_actions() {
 					\Distributor\Subscriptions\create_remote_subscription( $connection, $post_array['remote_post_id'], $new_posts[ $key ] );
 				}
 			} else {
-				$site       = get_site( intval( $_GET['connection_id'] ) );
-				$connection = new \Distributor\InternalConnections\NetworkSiteConnection( $site );
+				$connection = get_authorized_internal_connection( intval( $_GET['connection_id'] ) );
+
+				if ( ! $connection ) {
+					break;
+				}
+
 				$new_posts  = $connection->pull( $posts );
 				$error_key  = "internal_{$connection->site->blog_id}";
 			}
@@ -321,8 +345,11 @@ function process_actions() {
 			if ( 'external' === $_GET['connection_type'] ) {
 				$connection = \Distributor\ExternalConnection::instantiate( intval( $_GET['connection_id'] ) );
 			} else {
-				$site       = get_site( intval( $_GET['connection_id'] ) );
-				$connection = new \Distributor\InternalConnections\NetworkSiteConnection( $site );
+				$connection = get_authorized_internal_connection( intval( $_GET['connection_id'] ) );
+
+				if ( ! $connection ) {
+					break;
+				}
 			}
 
 			$posts = array_map( 'intval', (array) wp_unslash( $_GET['post'] ) );
@@ -362,8 +389,11 @@ function process_actions() {
 			if ( 'external' === $_GET['connection_type'] ) {
 				$connection = \Distributor\ExternalConnection::instantiate( intval( $_GET['connection_id'] ) );
 			} else {
-				$site       = get_site( intval( $_GET['connection_id'] ) );
-				$connection = new \Distributor\InternalConnections\NetworkSiteConnection( $site );
+				$connection = get_authorized_internal_connection( intval( $_GET['connection_id'] ) );
+
+				if ( ! $connection ) {
+					break;
+				}
 			}
 
 			$posts = array_map( 'intval', (array) wp_unslash( $_GET['post'] ) );

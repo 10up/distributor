@@ -14,6 +14,9 @@
         "resource": "git:directory",
         "url": "https://github.com/10up/distributor",
         "ref": "stable"
+      },
+      "options": {
+        "targetFolderName": "distributor"
       }
     },
     {
@@ -21,7 +24,7 @@
     },
     {
       "step": "wp-cli",
-      "command": "wp plugin activate https-github.com-10up-distributor-stable --network"
+      "command": "wp plugin activate distributor --network --context=cli"
     },
     {
       "step": "wp-cli",

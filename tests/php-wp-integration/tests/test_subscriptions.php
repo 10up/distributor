@@ -7,6 +7,7 @@
 
 namespace Distributor\IntegrationTests;
 
+use WP_REST_Request;
 use WP_REST_Response;
 use WP_UnitTestCase;
 use WP_UnitTest_Factory;
@@ -44,6 +45,14 @@ class Test_Subscriptions extends WP_UnitTestCase {
 	 * @var WordPressExternalConnection
 	 */
 	protected $connection;
+
+	/**
+	 * Notifications sent to subscription targets outside the network, each
+	 * with the URL, body and whether unsafe URLs were to be rejected.
+	 *
+	 * @var array[]
+	 */
+	protected $target_notifications = array();
 
 	/**
 	 * Set up shared fixtures.
@@ -175,6 +184,122 @@ class Test_Subscriptions extends WP_UnitTestCase {
 		Subscriptions\create_remote_subscription( $this->connection, $remote_post_id, $result[0] );
 
 		return $result[0];
+	}
+
+	/**
+	 * Record notifications sent to subscription targets outside the network.
+	 *
+	 * The REST bridge fails the test on a request to an unknown site, so these
+	 * notifications are answered before they reach it.
+	 *
+	 * Requests are intercepted before WordPress validates the URL, so nothing
+	 * is blocked here. Instead each notification records whether WordPress was
+	 * asked to reject unsafe URLs, as `wp_safe_remote_post()` does.
+	 */
+	protected function record_target_notifications() {
+		$this->target_notifications = array();
+		add_filter( 'pre_http_request', array( $this, 'record_target_notification' ), 9, 3 );
+	}
+
+	/**
+	 * Record a notification sent to a subscription target outside the network.
+	 *
+	 * @param false|array|\WP_Error $preempt Preempted response.
+	 * @param array                 $args    HTTP request arguments.
+	 * @param string                $url     Request URL.
+	 * @return false|array|\WP_Error Response, unchanged if the request is not a notification.
+	 */
+	public function record_target_notification( $preempt, $args, $url ) {
+		if ( ! str_ends_with( $url, '/wp/v2/dt_subscription/receive' ) || $this->parse_bridged_url( $url ) ) {
+			return $preempt;
+		}
+
+		$this->target_notifications[] = array(
+			'url'                => $url,
+			'body'               => $args['body'],
+			'reject_unsafe_urls' => ! empty( $args['reject_unsafe_urls'] ),
+		);
+
+		return $this->bridged_response( 200, '' );
+	}
+
+	/**
+	 * Get the only notification sent to a subscription target outside the network.
+	 *
+	 * @param string $target_url Subscription target URL.
+	 * @return array Notification, with the URL, body and whether unsafe URLs were to be rejected.
+	 */
+	protected function get_target_notification( $target_url ) {
+		$this->assertCount( 1, $this->target_notifications, 'A single notification should be sent.' );
+		$this->assertSame( untrailingslashit( $target_url ) . '/wp/v2/dt_subscription/receive', $this->target_notifications[0]['url'], 'The notification should be sent to the subscription target.' );
+
+		return $this->target_notifications[0];
+	}
+
+	/**
+	 * Create a contributor's draft and subscribe a target URL to it via the REST API.
+	 *
+	 * Any user able to edit a post can subscribe a URL of their choosing to
+	 * it. The contributor is left as the current user.
+	 *
+	 * @param string $target_url Subscription target URL.
+	 * @return int Post ID.
+	 */
+	protected function create_contributor_post_with_subscription( $target_url ) {
+		global $wp_rest_server;
+
+		$contributor_id = self::factory()->user->create( array( 'role' => 'contributor' ) );
+		wp_set_current_user( $contributor_id );
+
+		$post_id = self::factory()->post->create(
+			array(
+				'post_title'  => 'Contributor post title',
+				'post_status' => 'draft',
+				'post_author' => $contributor_id,
+			)
+		);
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/dt_subscription' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body(
+			wp_json_encode(
+				array(
+					'post_id'        => $post_id,
+					'remote_post_id' => 1,
+					'signature'      => 'contributor-signature',
+					'target_url'     => $target_url,
+				)
+			)
+		);
+
+		// Initialize a fresh REST server so routes are registered for this request.
+		$wp_rest_server = null;
+		$response       = rest_do_request( $request );
+		$wp_rest_server = null;
+
+		$this->assertSame( 201, $response->get_status(), 'The contributor should be able to create the subscription.' );
+
+		return $post_id;
+	}
+
+	/**
+	 * Create an external connection to a site outside the network, as
+	 * configured by an administrator.
+	 *
+	 * @param string $connection_url External connection URL.
+	 * @return int External connection ID.
+	 */
+	protected function create_external_connection( $connection_url ) {
+		return self::factory()->post->create(
+			array(
+				'post_type'   => 'dt_ext_connection',
+				'post_status' => 'publish',
+				'meta_input'  => array(
+					'dt_external_connection_type' => 'wp',
+					'dt_external_connection_url'  => $connection_url,
+				),
+			)
+		);
 	}
 
 	/**
@@ -344,5 +469,166 @@ class Test_Subscriptions extends WP_UnitTestCase {
 
 		$this->assertNull( get_post( $subscription_id ), 'Subscription post should be deleted.' );
 		$this->assertSame( array(), get_post_meta( $post_id, 'dt_subscriptions', true ), 'Subscription should be removed from the post.' );
+	}
+
+	/**
+	 * Test updating a post rejects unsafe URLs when notifying a target supplied via the REST API.
+	 *
+	 * @dataProvider data_internal_target_urls
+	 *
+	 * @param string $target_url Subscription target URL.
+	 */
+	public function test_send_notifications_rejects_unsafe_urls_for_rest_supplied_target( $target_url ) {
+		$this->record_target_notifications();
+		$post_id = $this->create_contributor_post_with_subscription( $target_url );
+
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'Updated title',
+			)
+		);
+
+		$notification = $this->get_target_notification( $target_url );
+		$this->assertFalse( wp_http_validate_url( $notification['url'] ), 'WordPress should consider the notification URL unsafe.' );
+		$this->assertTrue( $notification['reject_unsafe_urls'], 'The notification should be sent with unsafe URLs rejected.' );
+	}
+
+	/**
+	 * Test deleting a post rejects unsafe URLs when notifying a target supplied via the REST API.
+	 *
+	 * @dataProvider data_internal_target_urls
+	 *
+	 * @param string $target_url Subscription target URL.
+	 */
+	public function test_delete_subscriptions_rejects_unsafe_urls_for_rest_supplied_target( $target_url ) {
+		$this->record_target_notifications();
+		$post_id = $this->create_contributor_post_with_subscription( $target_url );
+
+		wp_delete_post( $post_id, true );
+
+		$notification = $this->get_target_notification( $target_url );
+		$this->assertTrue( $notification['body']['original_deleted'], 'The notification should report the original post was deleted.' );
+		$this->assertFalse( wp_http_validate_url( $notification['url'] ), 'WordPress should consider the notification URL unsafe.' );
+		$this->assertTrue( $notification['reject_unsafe_urls'], 'The notification should be sent with unsafe URLs rejected.' );
+	}
+
+	/**
+	 * Data provider for:
+	 * - test_send_notifications_rejects_unsafe_urls_for_rest_supplied_target
+	 * - test_delete_subscriptions_rejects_unsafe_urls_for_rest_supplied_target
+	 *
+	 * The targets are IP addresses so validating them does not look up a host name.
+	 *
+	 * @return array[] Test data.
+	 */
+	public function data_internal_target_urls() {
+		return array(
+			'private address and port'        => array( 'http://10.0.0.5:6379' ),
+			'private address'                 => array( 'http://192.168.1.10/wp-json' ),
+			'loopback address'                => array( 'http://127.0.0.1' ),
+			'loopback address and port'       => array( 'http://127.0.0.1:9999/wp-json' ),
+			'unsafe port on a public address' => array( 'http://93.184.216.34:6379/wp-json' ),
+		);
+	}
+
+	/**
+	 * Test updating a post notifies an external connection's URL without rejecting unsafe URLs.
+	 *
+	 * Connections are configured by an administrator and may be on a private
+	 * network, so are trusted as the push to the connection is.
+	 *
+	 * @dataProvider data_send_notifications_allows_external_connection_url
+	 *
+	 * @param string $connection_url External connection URL.
+	 * @param string $target_url     Subscription target URL.
+	 */
+	public function test_send_notifications_allows_external_connection_url( $connection_url, $target_url ) {
+		$this->record_target_notifications();
+		$this->create_external_connection( $connection_url );
+		$post_id = $this->create_local_post();
+		Subscriptions\create_subscription( $post_id, 1, $target_url, 'connection-signature' );
+
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'Updated title',
+			)
+		);
+
+		$notification = $this->get_target_notification( $target_url );
+		$this->assertFalse( $notification['reject_unsafe_urls'], 'The notification should be sent without rejecting unsafe URLs.' );
+	}
+
+	/**
+	 * Data provider for test_send_notifications_allows_external_connection_url.
+	 *
+	 * @return array[] Test data.
+	 */
+	public function data_send_notifications_allows_external_connection_url() {
+		return array(
+			'matching URL'                      => array( 'http://10.0.0.5/wp-json', 'http://10.0.0.5/wp-json' ),
+			'matching URL on an unsafe port'    => array( 'http://10.0.0.5:8888/wp-json', 'http://10.0.0.5:8888/wp-json' ),
+			'connection URL has trailing slash' => array( 'http://10.0.0.5/wp-json/', 'http://10.0.0.5/wp-json' ),
+			'target URL has trailing slash'     => array( 'http://10.0.0.5/wp-json', 'http://10.0.0.5/wp-json/' ),
+			'plain permalinks connection URL'   => array( 'http://10.0.0.5/?rest_route=/', 'http://10.0.0.5/?rest_route=' ),
+		);
+	}
+
+	/**
+	 * Test deleting a post notifies an external connection's URL without rejecting unsafe URLs.
+	 */
+	public function test_delete_subscriptions_allows_external_connection_url() {
+		$this->record_target_notifications();
+		$this->create_external_connection( 'http://10.0.0.5/wp-json' );
+		$post_id = $this->create_local_post();
+		Subscriptions\create_subscription( $post_id, 1, 'http://10.0.0.5/wp-json', 'connection-signature' );
+
+		wp_delete_post( $post_id, true );
+
+		$notification = $this->get_target_notification( 'http://10.0.0.5/wp-json' );
+		$this->assertTrue( $notification['body']['original_deleted'], 'The notification should report the original post was deleted.' );
+		$this->assertFalse( $notification['reject_unsafe_urls'], 'The notification should be sent without rejecting unsafe URLs.' );
+	}
+
+	/**
+	 * Test a target supplied via the REST API is not trusted for resembling an external connection's URL.
+	 *
+	 * The database commonly ignores case and accents when comparing strings,
+	 * so a different URL, including a different host name, can match the URL
+	 * of an external connection.
+	 *
+	 * @dataProvider data_send_notifications_rejects_unsafe_urls_for_external_connection_lookalike
+	 *
+	 * @param string $connection_url External connection URL.
+	 * @param string $target_url     Subscription target URL resembling the connection's.
+	 */
+	public function test_send_notifications_rejects_unsafe_urls_for_external_connection_lookalike( $connection_url, $target_url ) {
+		$this->record_target_notifications();
+		$this->create_external_connection( $connection_url );
+		$post_id = $this->create_contributor_post_with_subscription( $target_url );
+
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'Updated title',
+			)
+		);
+
+		$notification = $this->get_target_notification( $target_url );
+		$this->assertTrue( $notification['reject_unsafe_urls'], 'The notification should be sent with unsafe URLs rejected.' );
+	}
+
+	/**
+	 * Data provider for test_send_notifications_rejects_unsafe_urls_for_external_connection_lookalike.
+	 *
+	 * @return array[] Test data.
+	 */
+	public function data_send_notifications_rejects_unsafe_urls_for_external_connection_lookalike() {
+		return array(
+			'accented host name'       => array( 'http://distributor.test/wp-json', 'http://distributór.test/wp-json' ),
+			'accented path'            => array( 'http://10.0.0.5/wp-json', 'http://10.0.0.5/wp-jsön' ),
+			'path in a different case' => array( 'http://10.0.0.5/wp-json', 'http://10.0.0.5/WP-JSON' ),
+		);
 	}
 }

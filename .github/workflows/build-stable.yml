@@ -19,7 +19,7 @@ jobs:
     - name: Set PHP version
       uses: shivammathur/setup-php@9e72090525849c5e82e596468b86eb55e9cc5401 # v2.32.0
       with:
-        php-version: 7.4
+        php-version: 8.2
         tools: composer:v2, wp
 
     - name: Clone stable branch to the release folder

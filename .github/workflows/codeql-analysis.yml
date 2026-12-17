@@ -3,8 +3,6 @@ name: "Code scanning - action"
 on:
   push:
   pull_request:
-  schedule:
-    - cron: '0 06 * * 0'
 
 # Cancels all previous workflow runs for pull requests that have not completed.
 concurrency:
