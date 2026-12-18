@@ -223,4 +223,104 @@ class Test_NetworkSiteConnections extends WP_UnitTestCase {
 			'serialized-data-shaped-array'  => array( array( array( 'a:1:{s:1:"a";i:1;}' ) ), 'assertIsArray' ),
 		);
 	}
+
+	/**
+	 * Test trashing the original keeps a pushed copy in the trash.
+	 *
+	 * @see https://github.com/10up/distributor/issues/1109
+	 * @dataProvider data_linked_states
+	 *
+	 * @param bool $unlinked Whether the distributed copy is unlinked from the original.
+	 */
+	public function test_trashing_original_keeps_pushed_copy_in_trash( $unlinked ) {
+		$post_id     = self::$post_id;
+		$push_result = self::$connection_obj->push( $post_id );
+		$this->assertIsArray( $push_result, 'NetworkSiteConnection::push() should return an array' );
+		$copy_id = (int) $push_result['id'];
+
+		// The push screen records the distributed copy on the original.
+		update_post_meta(
+			$post_id,
+			'dt_connection_map',
+			array(
+				'external' => array(),
+				'internal' => array(
+					self::$blog_id => array(
+						'post_id' => $copy_id,
+						'time'    => time(),
+					),
+				),
+			)
+		);
+
+		$this->assert_copy_stays_in_trash( $post_id, $copy_id, $unlinked );
+	}
+
+	/**
+	 * Test trashing the original keeps a pulled copy in the trash.
+	 *
+	 * @see https://github.com/10up/distributor/issues/1109
+	 * @dataProvider data_linked_states
+	 *
+	 * @param bool $unlinked Whether the distributed copy is unlinked from the original.
+	 */
+	public function test_trashing_original_keeps_pulled_copy_in_trash( $unlinked ) {
+		$post_id = self::$post_id;
+
+		switch_to_blog( self::$blog_id );
+		$connection_obj = new NetworkSiteConnection( get_site( 1 ) );
+		$pull_result    = $connection_obj->pull( array( array( 'remote_post_id' => $post_id ) ) );
+		restore_current_blog();
+
+		$this->assertIsArray( $pull_result, 'NetworkSiteConnection::pull() should return an array' );
+		$copy_id = (int) $pull_result[0];
+
+		$this->assert_copy_stays_in_trash( $post_id, $copy_id, $unlinked );
+	}
+
+	/**
+	 * Data provider for
+	 *  - test_trashing_original_keeps_pushed_copy_in_trash
+	 *  - test_trashing_original_keeps_pulled_copy_in_trash
+	 *
+	 * @return array[] Data provider.
+	 */
+	public function data_linked_states() {
+		return array(
+			'linked copy'   => array( false ),
+			'unlinked copy' => array( true ),
+		);
+	}
+
+	/**
+	 * Trashes a distributed copy, then the original, and asserts the copy stays in the trash.
+	 *
+	 * Restoring the original from the trash must not restore the copy either.
+	 *
+	 * @param int  $post_id  Original post ID on the main site.
+	 * @param int  $copy_id  Distributed copy's post ID on the sub-site.
+	 * @param bool $unlinked Whether to unlink the copy from the original first.
+	 */
+	protected function assert_copy_stays_in_trash( $post_id, $copy_id, $unlinked ) {
+		switch_to_blog( self::$blog_id );
+		if ( $unlinked ) {
+			update_post_meta( $copy_id, 'dt_unlinked', true );
+		}
+		wp_trash_post( $copy_id );
+		$this->assertSame( 'trash', get_post_status( $copy_id ), 'The distributed copy should be in the trash.' );
+		restore_current_blog();
+
+		wp_trash_post( $post_id );
+		$this->assertSame( 'trash', get_post_status( $post_id ), 'The original should be in the trash.' );
+
+		switch_to_blog( self::$blog_id );
+		$this->assertSame( 'trash', get_post_status( $copy_id ), 'Trashing the original should keep the distributed copy in the trash.' );
+		restore_current_blog();
+
+		wp_untrash_post( $post_id );
+
+		switch_to_blog( self::$blog_id );
+		$this->assertSame( 'trash', get_post_status( $copy_id ), 'Restoring the original should keep the distributed copy in the trash.' );
+		restore_current_blog();
+	}
 }

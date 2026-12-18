@@ -472,6 +472,93 @@ class Test_Subscriptions extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test trashing the original keeps a pushed copy in the trash.
+	 *
+	 * @see https://github.com/10up/distributor/issues/1109
+	 * @dataProvider data_linked_states
+	 *
+	 * @param bool $unlinked Whether the distributed copy is unlinked from the original.
+	 */
+	public function test_trashing_original_keeps_pushed_copy_in_trash( $unlinked ) {
+		$post_id        = $this->create_local_post();
+		$remote_post_id = $this->push_to_remote( $post_id );
+
+		$this->assert_copy_stays_in_trash( get_current_blog_id(), $post_id, self::$remote_blog_id, $remote_post_id, $unlinked );
+	}
+
+	/**
+	 * Test trashing the original keeps a pulled copy in the trash.
+	 *
+	 * @see https://github.com/10up/distributor/issues/1109
+	 * @dataProvider data_linked_states
+	 *
+	 * @param bool $unlinked Whether the distributed copy is unlinked from the original.
+	 */
+	public function test_trashing_original_keeps_pulled_copy_in_trash( $unlinked ) {
+		$remote_post_id = $this->create_remote_post();
+		$local_post_id  = $this->pull_from_remote( $remote_post_id );
+
+		$this->assert_copy_stays_in_trash( self::$remote_blog_id, $remote_post_id, get_current_blog_id(), $local_post_id, $unlinked );
+	}
+
+	/**
+	 * Data provider for
+	 *  - test_trashing_original_keeps_pushed_copy_in_trash
+	 *  - test_trashing_original_keeps_pulled_copy_in_trash
+	 *
+	 * @return array[] Data provider.
+	 */
+	public function data_linked_states() {
+		return array(
+			'linked copy'   => array( false ),
+			'unlinked copy' => array( true ),
+		);
+	}
+
+	/**
+	 * Trashes a distributed copy, then the original, and asserts the copy stays in the trash.
+	 *
+	 * Restoring the original from the trash must not restore the copy either.
+	 * Each change to the original notifies the copy via its subscription.
+	 *
+	 * @param int  $original_blog_id Site ID of the original post.
+	 * @param int  $original_id      Original post ID.
+	 * @param int  $copy_blog_id     Site ID of the distributed copy.
+	 * @param int  $copy_id          Distributed copy's post ID.
+	 * @param bool $unlinked         Whether to unlink the copy from the original first.
+	 */
+	protected function assert_copy_stays_in_trash( $original_blog_id, $original_id, $copy_blog_id, $copy_id, $unlinked ) {
+		switch_to_blog( $copy_blog_id );
+		if ( $unlinked ) {
+			update_post_meta( $copy_id, 'dt_unlinked', true );
+		}
+		wp_trash_post( $copy_id );
+		$this->assertSame( 'trash', get_post_status( $copy_id ), 'The distributed copy should be in the trash.' );
+		restore_current_blog();
+
+		switch_to_blog( $original_blog_id );
+		$this->bridged_requests = array();
+		wp_trash_post( $original_id );
+		$this->assertSame( 'trash', get_post_status( $original_id ), 'The original should be in the trash.' );
+		restore_current_blog();
+
+		// Confirms the copy was notified, so the assertions below test the subscription update.
+		$this->assertNotEmpty( $this->bridged_requests, 'Trashing the original should notify the distributed copy.' );
+
+		switch_to_blog( $copy_blog_id );
+		$this->assertSame( 'trash', get_post_status( $copy_id ), 'Trashing the original should keep the distributed copy in the trash.' );
+		restore_current_blog();
+
+		switch_to_blog( $original_blog_id );
+		wp_untrash_post( $original_id );
+		restore_current_blog();
+
+		switch_to_blog( $copy_blog_id );
+		$this->assertSame( 'trash', get_post_status( $copy_id ), 'Restoring the original should keep the distributed copy in the trash.' );
+		restore_current_blog();
+	}
+
+	/**
 	 * Test updating a post rejects unsafe URLs when notifying a target supplied via the REST API.
 	 *
 	 * @dataProvider data_internal_target_urls
