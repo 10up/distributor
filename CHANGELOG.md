@@ -3,6 +3,8 @@
 All notable changes to this project will be documented in this file, per [the Keep a Changelog standard](http://keepachangelog.com/).
 
 ## [Unreleased] - TBD
+### Fixed
+- Updates default list of allowed image types from the short list `'jpg', 'jpeg', 'jpe', 'gif', 'png'` to all image types supported by the distributing site's WordPress install.
 
 ## [2.4.0] - 2026-12-08
 **Note that this release bumps the PHP minimum supported version from 7.4 to 8.2 and the WordPress minimum supported version from 6.8 to 7.0.**
