@@ -407,11 +407,13 @@ function link() {
 
 		if ( ! empty( $update ) ) {
 			wp_update_post(
-				array(
-					'ID'           => $post_id,
-					'post_title'   => $update['post_title'],
-					'post_content' => $update['post_content'],
-					'post_excerpt' => $update['post_excerpt'],
+				wp_slash(
+					array(
+						'ID'           => $post_id,
+						'post_title'   => $update['post_title'],
+						'post_content' => $update['post_content'],
+						'post_excerpt' => $update['post_excerpt'],
+					)
 				)
 			);
 
