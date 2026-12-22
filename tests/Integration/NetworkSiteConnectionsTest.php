@@ -209,6 +209,36 @@ class NetworkSiteConnectionsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Logging posts from one site must not lose the log of another site, or its
+	 * pulled and skipped posts show up as new again.
+	 */
+	public function test_log_sync_keeps_logs_of_other_sites() {
+		$other_blog_id = self::factory()->blog->create();
+		$other_site    = new NetworkSiteConnection( get_site( $other_blog_id ) );
+
+		self::$connection_obj->log_sync(
+			array(
+				10 => 100,
+				11 => false,
+			)
+		);
+		$other_site->log_sync( array( 20 => 200 ) );
+
+		$log       = self::$connection_obj->get_sync_log();
+		$other_log = $other_site->get_sync_log();
+		wp_delete_site( $other_blog_id );
+
+		$this->assertSame(
+			array(
+				10 => 100,
+				11 => false,
+			),
+			$log
+		);
+		$this->assertSame( array( 20 => 200 ), $other_log );
+	}
+
+	/**
 	 * Data provider for
 	 *  - test_meta_data_push
 	 *  - test_meta_data_pull

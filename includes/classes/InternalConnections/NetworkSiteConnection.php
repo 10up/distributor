@@ -476,6 +476,7 @@ class NetworkSiteConnection extends Connection {
 			}
 		}
 
+		$sync_log             = get_option( 'dt_sync_log', array() );
 		$sync_log[ $blog_id ] = $current_site_log;
 
 		update_option( 'dt_sync_log', $sync_log );
