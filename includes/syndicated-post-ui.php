@@ -10,6 +10,10 @@ namespace Distributor\SyndicatedPostUI;
 use Distributor\EnqueueScript;
 use Distributor\Utils;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup actions and filters
  *
@@ -308,7 +312,7 @@ function unlink() {
 	$post_id = intval( $_GET['post'] );
 
 	if ( empty( $_GET['_wpnonce'] ) ||
-		! wp_verify_nonce( $_GET['_wpnonce'], 'unlink-post_' . $post_id ) ||
+		! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'unlink-post_' . $post_id ) ||
 		/**
 		 * Filters whether the post can be unlinked.
 		 *
@@ -378,7 +382,7 @@ function link() {
 
 	$post_id = intval( $_GET['post'] );
 
-	if ( empty( $_GET['_wpnonce'] ) || ! wp_verify_nonce( $_GET['_wpnonce'], 'link-post_' . $post_id ) ) {
+	if ( empty( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'link-post_' . $post_id ) ) {
 		return;
 	}
 

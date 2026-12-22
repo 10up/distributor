@@ -10,6 +10,10 @@ namespace Distributor\ExternalConnectionCPT;
 use Distributor\EnqueueScript;
 use Distributor\Utils;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup actions and filters
  *
@@ -89,7 +93,7 @@ function output_status_column( $column_name, $post_id ) {
 			class="connection-status <?php echo esc_attr( $status ); ?>"
 			<?php if ( ! empty( $last_checked ) ) : ?>
 				<?php /* translators: %s: human readable time difference */ ?>
-				title="<?php printf( esc_html__( 'Last Checked on %s' ), esc_html( gmdate( 'F j, Y, g:i a', ( $last_checked + ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS ) ) ) ) ); ?>"
+				title="<?php printf( esc_html__( 'Last Checked on %s', 'distributor' ), esc_html( gmdate( 'F j, Y, g:i a', ( $last_checked + ( get_option( 'gmt_offset' ) * HOUR_IN_SECONDS ) ) ) ) ); ?>"
 			<?php endif; ?>
 		></span>
 		<a href="<?php echo esc_url( get_edit_post_link( $post_id ) ); ?>"><?php esc_html_e( '(Verify)', 'distributor' ); ?></a>
@@ -364,11 +368,11 @@ function get_wizard_return_data() {
 	$wizard_return = false;
 	if ( isset( $_GET['setupStatus'] ) && 'success' === sanitize_key( $_GET['setupStatus'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		$wizard_return = array(
-			'titleField'           => isset( $_GET['titleField'] ) ? sanitize_text_field( urldecode( $_GET['titleField'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only fills in the form. Decoded, then sanitized.
-			'externalSiteUrlField' => isset( $_GET['externalSiteUrlField'] ) ? sanitize_text_field( urldecode( $_GET['externalSiteUrlField'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only fills in the form. Decoded, then sanitized.
-			'restRoot'             => isset( $_GET['restRoot'] ) ? sanitize_text_field( urldecode( $_GET['restRoot'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only fills in the form. Decoded, then sanitized.
-			'user_login'           => isset( $_GET['user_login'] ) ? sanitize_text_field( $_GET['user_login'] ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
-			'password'             => isset( $_GET['password'] ) ? sanitize_text_field( $_GET['password'] ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
+			'titleField'           => isset( $_GET['titleField'] ) ? sanitize_text_field( urldecode( wp_unslash( $_GET['titleField'] ) ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only fills in the form. Decoded, then sanitized.
+			'externalSiteUrlField' => isset( $_GET['externalSiteUrlField'] ) ? sanitize_text_field( urldecode( wp_unslash( $_GET['externalSiteUrlField'] ) ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only fills in the form. Decoded, then sanitized.
+			'restRoot'             => isset( $_GET['restRoot'] ) ? sanitize_text_field( urldecode( wp_unslash( $_GET['restRoot'] ) ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only fills in the form. Decoded, then sanitized.
+			'user_login'           => isset( $_GET['user_login'] ) ? sanitize_text_field( wp_unslash( $_GET['user_login'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
+			'password'             => isset( $_GET['password'] ) ? sanitize_text_field( wp_unslash( $_GET['password'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		);
 	}
 	return $wizard_return;
@@ -402,20 +406,20 @@ function save_post( $post_id ) {
 		return;
 	}
 
-	if ( empty( $_POST['dt_external_connection_details'] ) || ! wp_verify_nonce( $_POST['dt_external_connection_details'], 'dt_external_connection_details_action' ) ) {
+	if ( empty( $_POST['dt_external_connection_details'] ) || ! wp_verify_nonce( sanitize_key( $_POST['dt_external_connection_details'] ), 'dt_external_connection_details_action' ) ) {
 		return;
 	}
 
 	if ( empty( $_POST['dt_external_connection_type'] ) ) {
 		delete_post_meta( $post_id, 'dt_external_connection_type' );
 	} else {
-		update_post_meta( $post_id, 'dt_external_connection_type', sanitize_text_field( $_POST['dt_external_connection_type'] ) );
+		update_post_meta( $post_id, 'dt_external_connection_type', sanitize_text_field( wp_unslash( $_POST['dt_external_connection_type'] ) ) );
 	}
 
 	if ( empty( $_POST['dt_external_connection_allowed_roles'] ) ) {
 		delete_post_meta( $post_id, 'dt_external_connection_allowed_roles' );
 	} else {
-		update_post_meta( $post_id, 'dt_external_connection_allowed_roles', array_map( 'sanitize_text_field', $_POST['dt_external_connection_allowed_roles'] ) );
+		update_post_meta( $post_id, 'dt_external_connection_allowed_roles', array_map( 'sanitize_text_field', wp_unslash( $_POST['dt_external_connection_allowed_roles'] ) ) );
 	}
 
 	if ( empty( $_POST['dt_external_connection_url'] ) ) {
@@ -829,7 +833,7 @@ function filter_post_updated_messages( $messages ) {
 		9  => sprintf(
 			/* translators: %s: a date and time */
 			__( 'External connection scheduled for: <strong>%1$s</strong>.', 'distributor' ),
-			date_i18n( __( 'M j, Y @ G:i' ), strtotime( $post->post_date ) )
+			date_i18n( __( 'M j, Y @ G:i', 'distributor' ), strtotime( $post->post_date ) )
 		),
 		10 => esc_html__( 'External connection draft updated.', 'distributor' ),
 	);

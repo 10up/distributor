@@ -6,6 +6,9 @@
  */
 
 // phpcs:disable WordPressVIPMinimum.Security.Mustache.OutputNotation -- the browser fills in these templates.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
 ?>
 
 <script id="dt-add-connection" type="text/plain" template="amp-mustache" data-ampdevmode>

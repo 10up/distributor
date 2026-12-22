@@ -10,6 +10,10 @@ namespace Distributor\Subscriptions;
 use Distributor\ExternalConnection;
 use Distributor\Utils;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup actions and filters
  *

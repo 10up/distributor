@@ -9,6 +9,10 @@ namespace Distributor\DistributedPostUI;
 
 use Distributor\EnqueueScript;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup actions and filters
  *

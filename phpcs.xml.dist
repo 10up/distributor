@@ -137,18 +137,6 @@
 		</properties>
 	</rule>
 
-	<rule ref="WordPress.Security.ValidatedSanitizedInput">
-		<properties>
-			<property name="customSanitizingFunctions" type="array">
-				<element value="distributor_sanitize_connection" /><!-- The plugin's own sanitizer for connections -->
-				<element value="wp_verify_nonce" /><!-- Nonces are compared character by character; sanitizing could "fix" a mismatch -->
-			</property>
-			<property name="customUnslashingSanitizingFunctions" type="array">
-				<element value="wp_verify_nonce" />
-			</property>
-		</properties>
-	</rule>
-
 	<!-- Capabilities come from post type objects and the dt_*_capabilities filters, which the sniff can't read. -->
 	<rule ref="WordPress.WP.Capabilities.Undetermined">
 		<severity>0</severity>

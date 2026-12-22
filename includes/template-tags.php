@@ -5,6 +5,10 @@
  * @package  distributor
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Determine if post is unlinked
  *

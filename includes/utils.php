@@ -9,6 +9,10 @@ namespace Distributor\Utils;
 
 use Distributor\DistributorPost;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Determine if this is a development install of Distributor.
  *

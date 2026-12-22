@@ -14,6 +14,10 @@ namespace Distributor;
 
 use YahnisElsts\PluginUpdateChecker\v6p0\PucFactory;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * PSR-4 autoloading
  */
@@ -254,41 +258,41 @@ function register_deactivation_modal() {
 		}
 	);
 
-	$modal_title                   = wp_json_encode( __( 'Distributor Deactivation', 'distributor' ) );
-	$modal_button_title_deactivate = wp_json_encode( __( 'Deactivate', 'distributor' ) );
-	$modal_button_title_cancel     = wp_json_encode( __( 'Cancel', 'distributor' ) );
-	$script                        = <<<EOD
-			jQuery(document).ready(function($) {
-				const deactivateButton = jQuery('#deactivate-distributor');
-				deactivateButton.on( 'click', function() {
+	$script = sprintf(
+		'jQuery(document).ready(function($) {
+				const deactivateButton = jQuery("#deactivate-distributor");
+				deactivateButton.on( "click", function() {
 					$("#my-modal").dialog({
 						modal: true,
-						title: $modal_title,
+						title: %1$s,
 						width: 550,
 						buttons: [
 							{
-								text: $modal_button_title_cancel,
+								text: %2$s,
 								class: "button-secondary",
 								click: function() {
 									$(this).dialog("close");
 								}
 							},
 							{
-								text:$modal_button_title_deactivate,
-								class: 'button-primary',
+								text:%3$s,
+								class: "button-primary",
 								click: function() {
 									$(this).dialog("close");
-									window.location.assign(deactivateButton.attr('href'));
+									window.location.assign(deactivateButton.attr("href"));
 								},
-								style: 'margin-left: 10px;'
+								style: "margin-left: 10px;"
 							}
 						]
 					});
 
 					return false;
 				});
-			});
-EOD;
+			});',
+		wp_json_encode( __( 'Distributor Deactivation', 'distributor' ) ),
+		wp_json_encode( __( 'Cancel', 'distributor' ) ),
+		wp_json_encode( __( 'Deactivate', 'distributor' ) )
+	);
 
 	wp_add_inline_script( 'jquery-ui-dialog', $script );
 }

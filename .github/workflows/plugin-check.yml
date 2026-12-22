@@ -47,4 +47,11 @@ jobs:
         with:
           build-dir: plugin-package/${{ github.event.repository.name }}
           slug: distributor
-          # TEMPLATE: add ignore-codes only for findings that can't be fixed, each with a reason.
+          # plugin_updater_detected, update_modification_detected: the plugin isn't on WordPress.org and updates from GitHub.
+          # NonPrefixedHooknameFound: the public dt_* hooks.
+          # NonPrefixedVariableFound: the templates' variables, which are local to the function that includes them.
+          ignore-codes: |
+            plugin_updater_detected
+            update_modification_detected
+            WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+            WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

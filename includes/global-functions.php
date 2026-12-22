@@ -8,6 +8,10 @@
 use Distributor\DistributorPost;
 use Distributor\RegisteredDataHandler;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Functions in the global namespace.
  *

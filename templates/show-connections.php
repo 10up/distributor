@@ -7,6 +7,9 @@
  * @var \WP_Post $post The post being pushed.
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
 ?>
 
 <script id="dt-show-connections" type="text/html">

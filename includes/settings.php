@@ -9,6 +9,10 @@ namespace Distributor\Settings;
 
 use Distributor\Utils;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup settings
  *
@@ -457,11 +461,11 @@ function handle_network_settings() {
 	$new_settings = Utils\get_network_settings();
 
 	if ( isset( $_POST['dt_settings']['license_key'] ) ) {
-		$new_settings['license_key'] = sanitize_text_field( $_POST['dt_settings']['license_key'] );
+		$new_settings['license_key'] = sanitize_text_field( wp_unslash( $_POST['dt_settings']['license_key'] ) );
 	}
 
 	if ( isset( $_POST['dt_settings']['email'] ) ) {
-		$new_settings['email'] = sanitize_text_field( $_POST['dt_settings']['email'] );
+		$new_settings['email'] = sanitize_text_field( wp_unslash( $_POST['dt_settings']['email'] ) );
 	}
 
 	if ( ! empty( $_POST['dt_settings']['email'] ) && ! empty( $_POST['dt_settings']['license_key'] ) ) {

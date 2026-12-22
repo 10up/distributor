@@ -9,6 +9,10 @@ namespace Distributor\PullUI;
 
 use Distributor\EnqueueScript;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup actions and filters
  *
@@ -239,7 +243,7 @@ function process_actions() {
 	switch ( $connection_list_table->current_action() ) {
 		case 'syndicate':
 		case 'bulk-syndicate':
-			if ( empty( $_GET['_wpnonce'] ) || ! wp_verify_nonce( $_GET['_wpnonce'], 'bulk-distributor_page_pull' ) ) {
+			if ( empty( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'bulk-distributor_page_pull' ) ) {
 				exit;
 			}
 
@@ -257,7 +261,7 @@ function process_actions() {
 			}
 
 			$posts       = array_map( 'intval', (array) wp_unslash( $_GET['post'] ) );
-			$post_type   = sanitize_text_field( $_GET['pull_post_type'] );
+			$post_type   = sanitize_text_field( wp_unslash( $_GET['pull_post_type'] ) );
 			$post_status = ! empty( $_GET['dt_as_draft'] ) && 'draft' === $_GET['dt_as_draft'] ? 'draft' : '';
 
 			$posts = array_map(
@@ -330,7 +334,7 @@ function process_actions() {
 			exit;
 		case 'bulk-skip':
 		case 'skip':
-			if ( ! wp_verify_nonce( $_GET['_wpnonce'], 'dt_skip' ) && ! wp_verify_nonce( $_GET['_wpnonce'], 'bulk-distributor_page_pull' ) ) {
+			if ( ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'dt_skip' ) && ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'bulk-distributor_page_pull' ) ) {
 				exit;
 			}
 
@@ -374,7 +378,7 @@ function process_actions() {
 			exit;
 		case 'bulk-unskip':
 		case 'unskip':
-			if ( ! wp_verify_nonce( $_GET['_wpnonce'], 'dt_unskip' ) && ! wp_verify_nonce( $_GET['_wpnonce'], 'bulk-distributor_page_pull' ) ) {
+			if ( ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'dt_unskip' ) && ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'bulk-distributor_page_pull' ) ) {
 				exit;
 			}
 

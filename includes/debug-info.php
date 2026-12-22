@@ -12,6 +12,10 @@ use Distributor\ExternalConnection;
 use Distributor\InternalConnections\NetworkSiteConnection;
 use Distributor\Utils;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup actions and filters
  *

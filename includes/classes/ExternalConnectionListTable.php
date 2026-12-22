@@ -7,6 +7,10 @@
 
 namespace Distributor;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 require_once ABSPATH . '/wp-admin/includes/class-wp-posts-list-table.php';
 
 /**
