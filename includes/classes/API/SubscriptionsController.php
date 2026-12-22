@@ -280,7 +280,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 				'media'        => $media,
 			];
 
-			update_post_meta( (int) $request['post_id'], 'dt_subscription_update', $update );
+			update_post_meta( (int) $request['post_id'], 'dt_subscription_update', wp_slash( $update ) );
 
 			$unlinked = (bool) get_post_meta( $request['post_id'], 'dt_unlinked', true );
 

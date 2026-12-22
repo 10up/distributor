@@ -7,6 +7,7 @@
 
 namespace Distributor\IntegrationTests;
 
+use WP_REST_Request;
 use WP_UnitTestCase;
 use WP_UnitTest_Factory;
 use Distributor\SyndicatedPostUI;
@@ -658,5 +659,54 @@ class Test_SyndicatedPostUI extends WP_UnitTestCase {
 		$this->assertSame( 'Updated title', $post->post_title, 'The stored title should be applied.' );
 		$this->assertSame( 'Updated content', $post->post_content, 'The stored content should be applied.' );
 		$this->assertSame( 'Updated excerpt', $post->post_excerpt, 'The stored excerpt should be applied.' );
+	}
+
+	/**
+	 * Test restoring the link to an external post keeps backslashes from the saved update.
+	 *
+	 * An update received while the post is unlinked is stored in meta, then
+	 * applied when the link is restored. Backslashes, including the JSON unicode
+	 * escapes in block attributes, must survive both saves.
+	 */
+	public function test_link_preserves_backslashes_in_saved_external_update() {
+		$content = '<!-- wp:paragraph {"placeholder":"\u003cem\u003eExample\u003c/em\u003e"} -->' . "\n"
+			. '<p>Saved in C:\Users\example</p>' . "\n"
+			. '<!-- /wp:paragraph -->';
+
+		$post_id = $this->create_externally_linked_post(
+			array(
+				'dt_unlinked'               => true,
+				'dt_subscription_signature' => 'the-signature',
+			)
+		);
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/dt_subscription/receive' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body(
+			wp_json_encode(
+				array(
+					'post_id'   => $post_id,
+					'signature' => 'the-signature',
+					'post_data' => array(
+						'title'            => 'Title with a \ backslash',
+						'content'          => $content,
+						'excerpt'          => 'Excerpt with \n literal',
+						'distributor_meta' => array( 'file_path' => array( 'C:\Users\example' ) ),
+					),
+				)
+			)
+		);
+
+		$response = rest_do_request( $request );
+		$this->assertSame( array( 'updated' => false ), $response->get_data(), 'The update should be saved without being applied.' );
+		$this->assertSame( self::LOCAL_CONTENT, get_post( $post_id )->post_content, 'The unlinked post should not change.' );
+
+		$this->assertTrue( $this->request_link( $post_id ), 'The link should be restored.' );
+
+		$post = get_post( $post_id );
+		$this->assertSame( 'Title with a \ backslash', $post->post_title, 'The title should keep backslashes.' );
+		$this->assertSame( $content, $post->post_content, 'The content should keep backslashes.' );
+		$this->assertSame( 'Excerpt with \n literal', $post->post_excerpt, 'The excerpt should keep backslashes.' );
+		$this->assertSame( 'C:\Users\example', get_post_meta( $post_id, 'file_path', true ), 'The meta should keep backslashes.' );
 	}
 }
