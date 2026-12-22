@@ -234,7 +234,7 @@ function distributor_media_post_distribute_callback( $media_extra_data, $source_
 		return $media_id;
 	}
 
-	$media_id = Distributor\Utils\process_media( $source_media_url, 0, [] );
+	$media_id = Distributor\Utils\process_media( $source_media_url, 0, array() );
 	// if the media not processed, return the source media ID.
 	if ( empty( $media_id ) ) {
 		return $source_media_id;
@@ -435,7 +435,7 @@ function distributor_post_post_distribute_callback( $post_extra_data, $source_po
 			$pull_errors      = array();
 			$post_id_mappings = array();
 			if ( is_wp_error( $new_post ) ) {
-				$pull_errors[ $source_post_id ] = [ $new_post->get_error_message() ];
+				$pull_errors[ $source_post_id ] = array( $new_post->get_error_message() );
 			} else {
 				$media_errors = get_transient( 'dt_media_errors_' . $new_post );
 				if ( ! empty( $media_errors ) ) {

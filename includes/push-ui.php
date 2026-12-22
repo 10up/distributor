@@ -63,7 +63,6 @@ function syndicatable() {
 	$distributable_post_types = apply_filters( 'dt_available_push_post_types', $distributable_post_types );
 
 	if ( is_admin() ) {
-
 		global $pagenow;
 
 		if ( 'post.php' !== $pagenow && 'post-new.php' !== $pagenow ) {
@@ -102,14 +101,14 @@ function get_connections() {
 
 	$post            = get_post( intval( $_POST['postId'] ) );
 	$connection_map  = (array) get_post_meta( $post->ID, 'dt_connection_map', true );
-	$dom_connections = [];
+	$dom_connections = array();
 
 	if ( empty( $connection_map['external'] ) ) {
-		$connection_map['external'] = [];
+		$connection_map['external'] = array();
 	}
 
 	if ( empty( $connection_map['internal'] ) ) {
-		$connection_map['internal'] = [];
+		$connection_map['internal'] = array();
 	}
 
 	if ( ! empty( \Distributor\Connections::factory()->get_registered()['networkblog'] ) ) {
@@ -130,13 +129,13 @@ function get_connections() {
 					}
 				}
 
-				$dom_connections[ 'internal' . $connection->site->blog_id ] = [
+				$dom_connections[ 'internal' . $connection->site->blog_id ] = array(
 					'type'       => 'internal',
 					'id'         => $connection->site->blog_id,
 					'url'        => untrailingslashit( preg_replace( '#(https?:\/\/|www\.)#i', '', get_site_url( $connection->site->blog_id ) ) ),
 					'name'       => html_entity_decode( $connection->site->blogname, ENT_QUOTES, get_bloginfo( 'charset' ) ),
 					'syndicated' => $syndicated,
-				];
+				);
 			}
 		}
 	}
@@ -204,13 +203,13 @@ function get_connections() {
 				}
 			}
 
-			$dom_connections[ 'external' . $connection->id ] = [
+			$dom_connections[ 'external' . $connection->id ] = array(
 				'type'       => 'external',
 				'id'         => $connection->id,
 				'url'        => $connection->base_url,
 				'name'       => html_entity_decode( $connection->name, ENT_QUOTES, get_bloginfo( 'charset' ) ),
 				'syndicated' => $syndicated,
-			];
+			);
 		}
 	}
 
@@ -548,16 +547,16 @@ function enqueue_scripts( $hook ) { //phpcs:ignore Generic.CodeAnalysis.UnusedFu
  * @param array $xpaths Current array of element paths
  * @return array
  */
-function add_element_xpaths( $xpaths = [] ) {
+function add_element_xpaths( $xpaths = array() ) {
 	if ( ! syndicatable() ) {
 		return $xpaths;
 	}
 
-	$ids = [
+	$ids = array(
 		'dt-push-css',
 		'dt-push-js',
 		'dt-push-js-extra',
-	];
+	);
 
 	foreach ( $ids as $id ) {
 		$xpaths[] = sprintf( '//*[ @id = "%s" ]', $id );
@@ -578,11 +577,11 @@ function add_dev_mode_to_assets( $tag, $handle ) {
 		return $tag;
 	}
 
-	$script_handles = [
+	$script_handles = array(
 		'jquery',
 		'jquery-core',
 		'underscore',
-	];
+	);
 
 	if ( in_array( $handle, $script_handles, true ) ) {
 		$tag = preg_replace(

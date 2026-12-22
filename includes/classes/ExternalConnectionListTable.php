@@ -33,9 +33,9 @@ class ExternalConnectionListTable extends \WP_Posts_List_Table {
 	 * @since  0.8
 	 */
 	public function get_bulk_actions() {
-		$actions = [
+		$actions = array(
 			'bulk-delete' => 'Delete',
-		];
+		);
 
 		return $actions;
 	}

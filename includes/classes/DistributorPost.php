@@ -157,7 +157,7 @@ class DistributorPost {
 	 *    @type string $name     The site name.
 	 * }
 	 */
-	private $source_site = [];
+	private $source_site = array();
 
 	/**
 	 * The cache for accessing methods when the site has been switched.
@@ -168,7 +168,7 @@ class DistributorPost {
 	 * @since 2.0.0
 	 * @var array
 	 */
-	private $switched_site_cache = [];
+	private $switched_site_cache = array();
 
 	/**
 	 * Initialize the DistributorPost object.
@@ -356,17 +356,17 @@ class DistributorPost {
 
 		if ( $this->is_source ) {
 			// This is the source post.
-			$this->source_site = [
+			$this->source_site = array(
 				'home_url' => home_url(),
 				'name'     => get_bloginfo( 'name' ),
-			];
+			);
 			return;
 		} elseif ( 'internal' !== $this->connection_type || empty( $this->connection_id ) ) {
 			// Populate from the meta data.
-			$this->source_site = [
+			$this->source_site = array(
 				'home_url' => get_post_meta( $this->post->ID, 'dt_original_site_url', true ),
 				'name'     => get_post_meta( $this->post->ID, 'dt_original_site_name', true ),
-			];
+			);
 			return;
 		}
 
@@ -377,10 +377,10 @@ class DistributorPost {
 		}
 
 		// Get the site data.
-		$this->source_site = [
+		$this->source_site = array(
 			'home_url' => home_url(),
 			'name'     => get_bloginfo( 'name' ),
-		];
+		);
 
 		// Update the original post permalink with live data.
 		$this->original_post_url = get_permalink( $this->original_post_id );
@@ -1113,9 +1113,9 @@ class DistributorPost {
 	 * }
 	 */
 	protected function to_insert( $args = array() ) {
-		$insert       = [];
+		$insert       = array();
 		$post_data    = $this->post_data();
-		$key_mappings = [
+		$key_mappings = array(
 			'post_title'   => 'title',
 			'post_name'    => 'slug',
 			'post_type'    => 'type',
@@ -1127,7 +1127,7 @@ class DistributorPost {
 
 			// This needs to be figured out.
 			'media'        => 'distributor_media',
-		];
+		);
 
 		foreach ( $key_mappings as $key => $value ) {
 			$insert[ $key ] = $post_data[ $value ];

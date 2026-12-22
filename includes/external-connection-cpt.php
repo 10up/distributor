@@ -498,7 +498,6 @@ function meta_box_external_connection_details( $post ) {
 	$registered_external_connection_types = \Distributor\Connections::factory()->get_registered();
 
 	foreach ( $registered_external_connection_types as $slug => $class ) {
-
 		if (
 			'Distributor\ExternalConnection' !== get_parent_class( $class ) &&
 			'Distributor\ExternalConnections\WordPressExternalConnection' !== get_parent_class( $class )
@@ -666,11 +665,11 @@ function dashboard() {
 function screen_option() {
 
 	$option = 'per_page';
-	$args   = [
+	$args   = array(
 		'label'   => esc_html__( 'External connections per page: ', 'distributor' ),
 		'default' => get_option( 'posts_per_page' ),
 		'option'  => 'connections_per_page',
-	];
+	);
 
 	add_screen_option( $option, $args );
 }
@@ -897,15 +896,15 @@ function get_remote_distributor_info() {
 	$route = $rest_url . 'wp/v2/dt_meta';
 
 	// phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- not used on VIP.
-	$response = Utils\remote_http_request( $route, [ 'timeout' => 5 ] );
+	$response = Utils\remote_http_request( $route, array( 'timeout' => 5 ) );
 
 	$body = json_decode( wp_remote_retrieve_body( $response ), true );
 
 	if ( empty( $body['version'] ) ) {
-		wp_send_json_error( [ 'rest_url' => $rest_url ] );
+		wp_send_json_error( array( 'rest_url' => $rest_url ) );
 		exit;
 	}
 
-	wp_send_json_success( array_merge( $body, [ 'rest_url' => $rest_url ] ) );
+	wp_send_json_success( array_merge( $body, array( 'rest_url' => $rest_url ) ) );
 	exit;
 }

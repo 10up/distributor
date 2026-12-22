@@ -53,7 +53,7 @@ class EnqueueScript {
 	 * @since 2.0.0
 	 * @var array
 	 */
-	private array $script_dependencies = [];
+	private array $script_dependencies = array();
 
 	/**
 	 * Script version.
@@ -266,10 +266,10 @@ class EnqueueScript {
 		if ( file_exists( $script_asset_path ) ) {
 			$script_asset = require $script_asset_path;
 		} else {
-			$script_asset = [
-				'dependencies' => [],
+			$script_asset = array(
+				'dependencies' => array(),
 				'version'      => $this->version,
-			];
+			);
 		}
 
 		if ( $this->script_dependencies ) {

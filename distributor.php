@@ -106,7 +106,6 @@ register_activation_hook(
 				),
 				esc_html__( 'Error Activating', 'distributor' )
 			);
-
 		} elseif ( ! site_meets_wp_requirements() ) {
 			wp_die(
 				sprintf(

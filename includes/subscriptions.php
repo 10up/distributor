@@ -54,7 +54,7 @@ function create_subscription( $post_id, $remote_post_id, $target_url, $signature
 	$subscriptions = get_post_meta( $post_id, 'dt_subscriptions', true );
 
 	if ( empty( $subscriptions ) ) {
-		$subscriptions = [];
+		$subscriptions = array();
 	}
 
 	/**
@@ -106,12 +106,12 @@ function create_remote_subscription( ExternalConnection $connection, $remote_pos
 
 	update_post_meta( $post_id, 'dt_subscription_signature', sanitize_text_field( $signature ) );
 
-	$post_body = [
+	$post_body = array(
 		'post_id'        => (int) $remote_post_id,
 		'remote_post_id' => (int) $post_id,
 		'target_url'     => untrailingslashit( home_url() ) . '/wp-json',
 		'signature'      => $signature,
-	];
+	);
 
 	$url = untrailingslashit( $connection->base_url ) . '/' . $connection::$namespace . '/dt_subscription';
 
@@ -139,10 +139,10 @@ function create_remote_subscription( ExternalConnection $connection, $remote_pos
 function delete_remote_subscription( ExternalConnection $connection, $remote_post_id, $post_id ) {
 	$signature = get_post_meta( $post_id, 'dt_subscription_signature', true );
 
-	$post_body = [
+	$post_body = array(
 		'post_id'   => (int) $remote_post_id,
 		'signature' => $signature,
-	];
+	);
 
 	wp_remote_request(
 		untrailingslashit( $connection->base_url ) . '/' . $connection::$namespace . '/dt_subscription/delete',
@@ -215,19 +215,19 @@ function delete_subscriptions( $post_id ) {
 			// We need to ensure any remote post is unlinked to this post
 			send_to_subscription_target(
 				$target_url,
-				[
+				array(
 					// phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout
 					'timeout'  => 5,
 					'blocking' => \Distributor\Utils\is_dt_debug(),
 					'headers'  => array(
 						'X-Distributor-Version' => DT_VERSION,
 					),
-					'body'     => [
+					'body'     => array(
 						'post_id'          => $remote_post_id,
 						'signature'        => $signature,
 						'original_deleted' => true,
-					],
-				]
+					),
+				)
 			);
 		}
 	}
@@ -328,10 +328,10 @@ function send_notifications( $post ) {
 			continue;
 		}
 
-		$post_body = [
+		$post_body = array(
 			'post_id'   => $remote_post_id,
 			'signature' => $signature,
-			'post_data' => [
+			'post_data' => array(
 				'title'                  => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, get_bloginfo( 'charset' ) ),
 				'slug'                   => $post->post_name,
 				'post_type'              => $post->post_type,
@@ -341,8 +341,8 @@ function send_notifications( $post ) {
 				'distributor_terms'      => \Distributor\Utils\prepare_taxonomy_terms( $post_id, array( 'show_in_rest' => true ) ),
 				'distributor_meta'       => \Distributor\Utils\prepare_meta( $post_id ),
 				'distributor_extra_data' => \Distributor\Utils\prepare_extra_data( $post_id ),
-			],
-		];
+			),
+		);
 
 		if ( \Distributor\Utils\is_using_gutenberg( $post ) ) {
 			if ( \Distributor\Utils\dt_use_block_editor_for_post_type( $post->post_type ) ) {
@@ -372,14 +372,14 @@ function send_notifications( $post ) {
 		 */
 		$post_body = apply_filters( 'dt_subscription_post_args', $post_body, $post );
 
-		$post_arguments = [
+		$post_arguments = array(
 			'timeout' => $request_timeout,
 			'body'    => wp_json_encode( $post_body ),
-			'headers' => [
+			'headers' => array(
 				'Content-Type'          => 'application/json',
 				'X-Distributor-Version' => DT_VERSION,
-			],
-		];
+			),
+		);
 
 		$request = send_to_subscription_target( $target_url, $post_arguments );
 
@@ -418,7 +418,7 @@ function register_cpt() {
 		'rewrite'               => false,
 		'capability_type'       => 'post',
 		'hierarchical'          => false,
-		'supports'              => ( \Distributor\Utils\is_dt_debug() ) ? [ 'custom-fields' ] : [],
+		'supports'              => ( \Distributor\Utils\is_dt_debug() ) ? array( 'custom-fields' ) : array(),
 		'has_archive'           => false,
 		'show_in_rest'          => true,
 		'rest_controller_class' => 'Distributor\\API\\SubscriptionsController',

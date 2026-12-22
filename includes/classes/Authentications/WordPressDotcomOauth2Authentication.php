@@ -141,7 +141,6 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 
 			// Render the credentials fields.
 			self::credentials_partial( $args, $adding_new_connection );
-
 		} else {
 			// The connection is already authorized and we have a valid token. Show the green connection status and
 			?>
@@ -425,7 +424,6 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 			// Success! Store the token.
 			self::set_authentication_option_by_key( self::ACCESS_TOKEN_KEY, $auth->access_token );
 			return true;
-
 		} catch ( \Exception $ex ) {
 			self::log_authentication_error( ' fetch_access_token() Failed -- ' . $ex->getMessage() );
 			return false;
@@ -448,7 +446,6 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 			return false;
 		}
 		try {
-
 			$args = array(
 				'response_type' => 'code',
 				'scope'         => 'global',
@@ -471,9 +468,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 			// Redirect to the wordpress.com oauth authorize URL (https://public-api.wordpress.com/oauth2/authorize).
 			wp_safe_redirect( esc_url_raw( $authorize_url ) );
 			exit;
-
 		} catch ( \Exception $ex ) {
-
 			self::log_authentication_error( ' fetch_access_token() Failed -- ' . $ex->getMessage() );
 			return false;
 		}
@@ -519,7 +514,6 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 		// @codingStandardsIgnoreEnd
 
 		if ( is_wp_error( $response ) ) {
-
 			self::log_authentication_error( 'Failed to validate token giving error ' . $response->get_error_message() );
 			++$count;
 			if ( $count <= 3 ) {

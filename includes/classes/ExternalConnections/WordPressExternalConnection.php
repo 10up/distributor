@@ -149,10 +149,10 @@ class WordPressExternalConnection extends ExternalConnection {
 					 */
 					return apply_filters(
 						'dt_remote_get',
-						[
+						array(
 							'items'       => array(),
 							'total_items' => 0,
-						],
+						),
 						$args,
 						$this
 					);
@@ -332,10 +332,10 @@ class WordPressExternalConnection extends ExternalConnection {
 		 */
 		return apply_filters(
 			'dt_remote_post',
-			[
+			array(
 				'items'       => $formatted_posts,
 				'total_items' => $total_posts,
-			],
+			),
 			$args,
 			$this
 		);
@@ -501,7 +501,6 @@ class WordPressExternalConnection extends ExternalConnection {
 		if ( empty( $post ) ) {
 			return new \WP_Error( 'invalid-push-post-id', esc_html__( 'Post does not exist.', 'distributor' ) );
 		}
-
 
 		$dt_post   = new DistributorPost( $post );
 		$post_id   = $dt_post->post->ID;
@@ -780,7 +779,6 @@ class WordPressExternalConnection extends ExternalConnection {
 		 * Loop through the remote taxonomies and get the terms for each taxonomy.
 		 */
 		foreach ( $remote_taxonomies as $taxonomy => $taxonomy_data ) {
-
 			$taxonomy_path = untrailingslashit( $this->base_url ) . '/' . $path . '/' . $taxonomy_data['rest_base'];
 
 			$taxonomy_response = Utils\remote_http_request(
@@ -913,14 +911,14 @@ class WordPressExternalConnection extends ExternalConnection {
 				$can_get = array_values(
 					array_filter(
 						$permissions->can_get,
-						[ $this, 'not_distributor_internal_post_type' ]
+						array( $this, 'not_distributor_internal_post_type' )
 					)
 				);
 
 				$can_post = array_values(
 					array_filter(
 						$permissions->can_post,
-						[ $this, 'not_distributor_internal_post_type' ]
+						array( $this, 'not_distributor_internal_post_type' )
 					)
 				);
 			}
@@ -967,7 +965,6 @@ class WordPressExternalConnection extends ExternalConnection {
 		// Unset these as they are renamed above.
 		unset( $obj->distributor_original_site_name );
 		unset( $obj->distributor_original_site_url );
-
 
 		/**
 		 * Filter the post item.

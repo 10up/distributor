@@ -148,7 +148,7 @@ if ( defined( 'DT_REMOVE_ALL_DATA' ) && true === DT_REMOVE_ALL_DATA ) {
 				$where_clause
 			),
 			array_merge(
-				[ $site_id ],
+				array( $site_id ),
 				array_map(
 					function ( $prefix ) use ( $wpdb ) {
 						return $wpdb->esc_like( $prefix ) . '%';

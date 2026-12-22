@@ -474,7 +474,6 @@ function get_pull_content_permissions( $request ) {
 			esc_html__( 'Pulling content from external connections requires Distributor version 2.0.0 or later.', 'distributor' ),
 			array( 'status' => 403 )
 		);
-
 	}
 
 	$post_types = $request->get_param( 'post_type' );
@@ -714,13 +713,13 @@ function check_post_types_permissions() {
  */
 function get_pull_content_list( $request ) {
 	$post_type = ! empty( $request['post_type'] ) ? $request['post_type'] : array( 'post' );
-	$args      = [
+	$args      = array(
 		'posts_per_page' => isset( $request['posts_per_page'] ) ? $request['posts_per_page'] : 20,
 		'paged'          => isset( $request['page'] ) ? $request['page'] : 1,
 		'post_type'      => $post_type,
 		'post_status'    => isset( $request['post_status'] ) ? $request['post_status'] : array( 'any' ),
 		'order'          => ! empty( $request['order'] ) ? strtoupper( $request['order'] ) : 'DESC',
-	];
+	);
 
 	if ( ! empty( $request['search'] ) ) {
 		$args['s']       = rawurldecode( $request['search'] );

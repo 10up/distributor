@@ -18,7 +18,7 @@ use Distributor\EnqueueScript;
 function setup() {
 	add_action(
 		'plugins_loaded',
-		function() {
+		function () {
 			add_action( 'admin_menu', __NAMESPACE__ . '\action_admin_menu' );
 			add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\admin_enqueue_scripts' );
 			add_action( 'load-distributor_page_pull', __NAMESPACE__ . '\setup_list_table' );
@@ -193,11 +193,11 @@ function set_screen_option( $status, $option, $value ) {
 function screen_option() {
 
 	$option = 'per_page';
-	$args   = [
+	$args   = array(
 		'label'   => esc_html__( 'Posts per page', 'distributor' ),
 		'option'  => 'pull_posts_per_page',
 		'default' => get_option( 'posts_per_page' ),
-	];
+	);
 
 	add_screen_option( $option, $args );
 }
@@ -256,12 +256,12 @@ function process_actions() {
 			$post_status = ! empty( $_GET['dt_as_draft'] ) && 'draft' === $_GET['dt_as_draft'] ? 'draft' : '';
 
 			$posts = array_map(
-				function( $remote_post_id ) use ( $post_type, $post_status ) {
-						return [
+				function ( $remote_post_id ) use ( $post_type, $post_status ) {
+						return array(
 							'remote_post_id' => $remote_post_id,
 							'post_type'      => $post_type,
 							'post_status'    => $post_status,
-						];
+						);
 				},
 				$posts
 			);
@@ -284,8 +284,8 @@ function process_actions() {
 					break;
 				}
 
-				$new_posts  = $connection->pull( $posts );
-				$error_key  = "internal_{$connection->site->blog_id}";
+				$new_posts = $connection->pull( $posts );
+				$error_key = "internal_{$connection->site->blog_id}";
 			}
 
 			$post_id_mappings = array();
@@ -293,7 +293,7 @@ function process_actions() {
 
 			foreach ( $posts as $key => $post_array ) {
 				if ( is_wp_error( $new_posts[ $key ] ) ) {
-					$pull_errors[ $post_array['remote_post_id'] ] = [ $new_posts[ $key ]->get_error_message() ];
+					$pull_errors[ $post_array['remote_post_id'] ] = array( $new_posts[ $key ]->get_error_message() );
 					continue;
 				}
 				$post_id_mappings[ $post_array['remote_post_id'] ] = $new_posts[ $key ];
@@ -557,23 +557,21 @@ function dashboard() {
 				}
 
 				// Get the supported taxonomies for the post types.
-				$supported_taxonomies = [];
+				$supported_taxonomies = array();
 				foreach ( $connection_now->pull_post_types as $post_type ) {
 					$supported_taxonomies[ $post_type['slug'] ] = $post_type['taxonomies'];
 				}
 
 				// Get the available taxonomy terms.
-				$connection_now->pull_taxonomy_term = [];
+				$connection_now->pull_taxonomy_term  = array();
 				$connection_now->pull_taxonomy_terms = \Distributor\Utils\available_pull_taxonomy_terms( $connection_now, $connection_type, $supported_taxonomies );
 				if ( ! empty( $connection_now->pull_taxonomy_terms ) ) {
-
 					foreach ( $connection_now->pull_taxonomy_terms as $taxonomy => $taxonomy_data ) {
-
 						$term_slugs = wp_list_pluck( $taxonomy_data['items'], 'slug' );
 
 						// Set the taxonomy term to pull.
-						if ( isset( $_GET["pull_{$taxonomy}"] ) && in_array( $_GET["pull_{$taxonomy}"], $term_slugs, true ) ) {
-							$connection_now->pull_taxonomy_term[ $taxonomy ] = $_GET["pull_{$taxonomy}"];
+						if ( isset( $_GET[ "pull_{$taxonomy}" ] ) && in_array( $_GET[ "pull_{$taxonomy}" ], $term_slugs, true ) ) {
+							$connection_now->pull_taxonomy_term[ $taxonomy ] = $_GET[ "pull_{$taxonomy}" ];
 						} else {
 							$connection_now->pull_taxonomy_term[ $taxonomy ] = 'all';
 						}
@@ -676,8 +674,8 @@ function output_pull_errors() {
 
 	$post_ids = array_keys( $pull_errors );
 
-	$_posts = $connection_now->remote_get( [ 'post__in' => $post_ids ] );
-	$posts  = [];
+	$_posts = $connection_now->remote_get( array( 'post__in' => $post_ids ) );
+	$posts  = array();
 
 	if ( empty( $_posts ) ) {
 		return;

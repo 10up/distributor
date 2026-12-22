@@ -117,7 +117,7 @@ abstract class ExternalConnection extends Connection {
 		$sync_log = get_post_meta( $connection_id, 'dt_sync_log', true );
 
 		if ( empty( $sync_log ) ) {
-			$sync_log = [];
+			$sync_log = array();
 		}
 
 		return $sync_log;

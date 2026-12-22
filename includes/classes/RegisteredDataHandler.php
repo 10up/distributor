@@ -218,7 +218,6 @@ class RegisteredDataHandler {
 				}
 
 				$post_data[ $metadata_key ] = $this->process_registered_post_meta_data( $post_meta, $data, $extra_data, $post_data );
-
 			} elseif ( 'post_content' === $location ) {
 				$content_key = 'post_content';
 				if ( $is_rest ) {

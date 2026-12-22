@@ -85,7 +85,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'receive_item' ),
 					'permission_callback' => array( $this, 'receive_item_permissions_check' ),
-					'args'                => [
+					'args'                => array(
 						'post_id'   => array(
 							'required'    => true,
 							'description' => esc_html__( 'Post to be updated.', 'distributor' ),
@@ -96,7 +96,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 							'description' => esc_html__( 'Signature for given signature', 'distributor' ),
 							'type'        => 'string',
 						),
-					],
+					),
 				),
 			)
 		);
@@ -109,7 +109,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 					'methods'             => \WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'delete_item' ),
 					'permission_callback' => array( $this, 'delete_item_permissions_check' ),
-					'args'                => [
+					'args'                => array(
 						'post_id'   => array(
 							'required'    => true,
 							'description' => esc_html__( 'Post with subscription.', 'distributor' ),
@@ -120,7 +120,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 							'description' => esc_html__( 'Signature for given subscription', 'distributor' ),
 							'type'        => 'string',
 						),
-					],
+					),
 				),
 			)
 		);
@@ -197,7 +197,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 	public function receive_item( $request ) {
 		$post = get_post( (int) $request['post_id'] );
 		if ( empty( $post ) ) {
-			return new \WP_REST_Response( null, 404, [ 'X-Distributor-Post-Deleted' => 'yes' ] );
+			return new \WP_REST_Response( null, 404, array( 'X-Distributor-Post-Deleted' => 'yes' ) );
 		}
 
 		$original_post_id = get_post_meta( $request['post_id'], 'dt_original_post_id', true );
@@ -239,12 +239,12 @@ class SubscriptionsController extends \WP_REST_Controller {
 			$title   = isset( $post_data['title'] ) && is_string( $post_data['title'] ) ? $post_data['title'] : '';
 			$slug    = isset( $post_data['slug'] ) && is_string( $post_data['slug'] ) ? $post_data['slug'] : '';
 			$excerpt = isset( $post_data['excerpt'] ) && is_string( $post_data['excerpt'] ) ? $post_data['excerpt'] : '';
-			$meta    = isset( $post_data['distributor_meta'] ) && is_array( $post_data['distributor_meta'] ) ? $post_data['distributor_meta'] : [];
-			$terms   = isset( $post_data['distributor_terms'] ) && is_array( $post_data['distributor_terms'] ) ? $post_data['distributor_terms'] : [];
-			$media   = isset( $post_data['distributor_media'] ) && is_array( $post_data['distributor_media'] ) ? $post_data['distributor_media'] : [];
+			$meta    = isset( $post_data['distributor_meta'] ) && is_array( $post_data['distributor_meta'] ) ? $post_data['distributor_meta'] : array();
+			$terms   = isset( $post_data['distributor_terms'] ) && is_array( $post_data['distributor_terms'] ) ? $post_data['distributor_terms'] : array();
+			$media   = isset( $post_data['distributor_media'] ) && is_array( $post_data['distributor_media'] ) ? $post_data['distributor_media'] : array();
 
 			// Limit taxonomy updates to those shown in the REST API.
-			$rest_taxonomies = array_fill_keys( get_taxonomies( [ 'show_in_rest' => true ] ), true );
+			$rest_taxonomies = array_fill_keys( get_taxonomies( array( 'show_in_rest' => true ) ), true );
 			$terms           = array_intersect_key( $terms, $rest_taxonomies );
 
 			// When both sides of a subscription connection support Gutenberg, update with the raw content.
@@ -269,7 +269,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 			 * We save the update in meta in case the post is unlinked. If the post is re-linked, we'll
 			 * apply the update
 			 */
-			$update = [
+			$update = array(
 				'post_title'   => sanitize_text_field( $title ),
 				'post_name'    => sanitize_text_field( $slug ),
 				'post_content' => wp_kses_post( $content ),
@@ -278,7 +278,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 				'meta'         => $meta,
 				'terms'        => $terms,
 				'media'        => $media,
-			];
+			);
 
 			update_post_meta( (int) $request['post_id'], 'dt_subscription_update', wp_slash( $update ) );
 
@@ -306,13 +306,13 @@ class SubscriptionsController extends \WP_REST_Controller {
 			try {
 				wp_update_post(
 					wp_slash(
-						[
+						array(
 							'ID'           => $request['post_id'],
 							'post_title'   => $title,
 							'post_content' => $content,
 							'post_excerpt' => $excerpt,
 							'post_name'    => $slug,
-						]
+						)
 					)
 				);
 			} finally {
@@ -436,14 +436,14 @@ class SubscriptionsController extends \WP_REST_Controller {
 		$connection_map = get_post_meta( $request['post_id'], 'dt_connection_map', true );
 
 		if ( empty( $connection_map ) ) {
-			$connection_map = [
-				'internal' => [],
-				'external' => [],
-			];
+			$connection_map = array(
+				'internal' => array(),
+				'external' => array(),
+			);
 		}
 
 		if ( empty( $connection_map['external'] ) ) {
-			$connection_map['external'] = [];
+			$connection_map['external'] = array();
 		}
 
 		/**
@@ -451,10 +451,10 @@ class SubscriptionsController extends \WP_REST_Controller {
 		 *
 		 * @Todo: Find a way around this
 		 */
-		$connection_map['external'][-1] = [
+		$connection_map['external'][-1] = array(
 			'post_id' => (int) $request['remote_post_id'],
 			'time'    => time(),
-		];
+		);
 
 		update_post_meta( $request['post_id'], 'dt_connection_map', $connection_map );
 

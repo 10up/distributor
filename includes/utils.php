@@ -71,15 +71,15 @@ function is_using_gutenberg( $post ) {
  * @return array
  */
 function get_settings() {
-	$defaults = [
+	$defaults = array(
 		'override_author_byline' => true,
 		'media_handling'         => 'featured',
 		'email'                  => '',
 		'license_key'            => '',
 		'valid_license'          => null,
-	];
+	);
 
-	$settings = get_option( 'dt_settings', [] );
+	$settings = get_option( 'dt_settings', array() );
 	$settings = wp_parse_args( $settings, $defaults );
 
 	return $settings;
@@ -92,13 +92,13 @@ function get_settings() {
  * @return array
  */
 function get_network_settings() {
-	$defaults = [
+	$defaults = array(
 		'email'         => '',
 		'license_key'   => '',
 		'valid_license' => null,
-	];
+	);
 
-	$settings = get_site_option( 'dt_settings', [] );
+	$settings = get_site_option( 'dt_settings', array() );
 	$settings = wp_parse_args( $settings, $defaults );
 
 	return $settings;
@@ -116,17 +116,17 @@ function check_license_key( $email, $license_key ) {
 
 	$request = wp_remote_post(
 		'https://distributorplugin.com/wp-json/distributor-theme/v1/validate-license',
-		[
+		array(
 			// phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout
 			'timeout' => 10,
-			'headers' => [
+			'headers' => array(
 				'X-Distributor-Version' => DT_VERSION,
-			],
-			'body'    => [
+			),
+			'body'    => array(
 				'license_key' => $license_key,
 				'email'       => $email,
-			],
-		]
+			),
+		)
 	);
 
 	if ( is_wp_error( $request ) ) {
@@ -257,11 +257,11 @@ function available_pull_post_types( $connection, $type ) {
 
 	// Return empty array, if the source site is not distributing any post type.
 	if ( empty( $remote_post_types ) || is_wp_error( $remote_post_types ) ) {
-		return [];
+		return array();
 	}
 
 	// Get the local post types.
-	$local_post_types = array_diff_key( get_post_types( [ 'public' => true ], 'objects' ), array_flip( [ 'attachment', 'dt_ext_connection', 'dt_subscription' ] ) );
+	$local_post_types = array_diff_key( get_post_types( array( 'public' => true ), 'objects' ), array_flip( array( 'attachment', 'dt_ext_connection', 'dt_subscription' ) ) );
 
 	/*
 	 * Loop through the remote post types and get the taxonomies for each post type.
@@ -287,7 +287,6 @@ function available_pull_post_types( $connection, $type ) {
 
 		// If the post type has taxonomies, update the post type data with the taxonomies.
 		if ( ! empty( $remote_post_type_taxonomies ) ) {
-
 			if ( 'external' === $type ) {
 				$updated_post_type_data['taxonomies'] = array_combine( $remote_post_type_taxonomies, $remote_post_type_taxonomies );
 			} else {
@@ -352,9 +351,7 @@ function available_pull_taxonomy_terms( $connection, $type, $supported_taxonomie
 	// Generate the taxonomy post type relation.
 	$taxonomy_post_type_relation = array();
 	foreach ( $supported_taxonomies as $post_type => $taxonomies ) {
-
 		foreach ( $taxonomies as $taxonomy_slug => $taxonomy_name ) {
-
 			if ( isset( $taxonomy_post_type_relation[ $taxonomy_slug ] ) ) {
 				$taxonomy_post_type_relation[ $taxonomy_slug ][] = $post_type;
 			} else {
@@ -404,7 +401,6 @@ function available_pull_taxonomy_terms( $connection, $type, $supported_taxonomie
 
 	$taxonomy_terms = array();
 	foreach ( $remote_taxonomy_terms as $taxonomy => $taxonomy_data ) {
-
 		$taxonomy_terms[ $taxonomy ]['label'] = empty( $taxonomy_data['label'] ) ? '' : $taxonomy_data['label'];
 
 		foreach ( $taxonomy_data['items'] as $term ) {
@@ -473,11 +469,11 @@ function available_pull_taxonomy_terms( $connection, $type, $supported_taxonomie
 function distributable_post_types( $output = 'names' ) {
 	$post_types = array_filter( get_post_types(), 'is_post_type_viewable' );
 
-	$exclude_post_types = [
+	$exclude_post_types = array(
 		'attachment',
 		'dt_ext_connection',
 		'dt_subscription',
-	];
+	);
 
 	foreach ( $exclude_post_types as $exclude_post_type ) {
 		unset( $post_types[ $exclude_post_type ] );
@@ -621,8 +617,8 @@ function excluded_meta() {
 	 */
 	$excluded_meta = apply_filters_deprecated(
 		'dt_blacklisted_meta',
-		[
-			[
+		array(
+			array(
 				'classic-editor-remember',
 				'dt_unlinked',
 				'dt_syndicate_time',
@@ -641,8 +637,8 @@ function excluded_meta() {
 				'_wp_attached_file',
 				'_edit_lock',
 				'_edit_last',
-			],
-		],
+			),
+		),
 		'1.9.0',
 		'dt_excluded_meta',
 		__( 'Please consider writing more inclusive code.', 'distributor' )
@@ -734,7 +730,7 @@ function prepare_meta( $post_id ) {
  *
  * @return string The generated HTML for the taxonomy links.
  */
-function generate_taxonomy_links( $taxonomy, $post, $terms = [] ) {
+function generate_taxonomy_links( $taxonomy, $post, $terms = array() ) {
 	$taxonomy_object = get_taxonomy( $taxonomy );
 
 	if ( ! $taxonomy_object ) {
@@ -918,7 +914,7 @@ function prepare_taxonomy_terms( $post_id, $args = array() ) {
 		$args = array( 'publicly_queryable' => true );
 	}
 
-	$taxonomy_terms = [];
+	$taxonomy_terms = array();
 	$taxonomies     = get_taxonomies( $args );
 
 	/**
@@ -988,8 +984,8 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 			continue;
 		}
 
-		$term_ids        = [];
-		$term_id_mapping = [];
+		$term_ids        = array();
+		$term_id_mapping = array();
 
 		foreach ( $terms as $term_array ) {
 			if ( ! is_array( $term_array ) ) {
@@ -1023,10 +1019,10 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 				$term = wp_insert_term(
 					$term_array['name'],
 					$taxonomy,
-					[
+					array(
 						'slug'        => $term_array['slug'],
 						'description' => $term_array['description'],
-					]
+					)
 				);
 
 				if ( ! is_wp_error( $term ) ) {
@@ -1062,17 +1058,17 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 					$term = wp_update_term(
 						$term_id_mapping[ $term_array['term_id'] ],
 						$taxonomy,
-						[
+						array(
 							'parent' => '',
-						]
+						)
 					);
 				} elseif ( isset( $term_id_mapping[ $term_array['parent'] ] ) ) {
 					$term = wp_update_term(
 						$term_id_mapping[ $term_array['term_id'] ],
 						$taxonomy,
-						[
+						array(
 							'parent' => $term_id_mapping[ $term_array['parent'] ],
-						]
+						)
 					);
 				}
 			}
@@ -1092,16 +1088,16 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
  * @param array $args Additional args for set_media.
  * @since 1.0
  */
-function set_media( $post_id, $media, $args = [] ) {
+function set_media( $post_id, $media, $args = array() ) {
 	$settings            = get_settings(); // phpcs:ignore
 	$current_media_posts = get_attached_media( get_allowed_mime_types(), $post_id );
-	$current_media       = [];
+	$current_media       = array();
 
 	$args = wp_parse_args(
 		$args,
-		[
+		array(
 			'use_filesystem' => false,
-		]
+		)
 	);
 
 	/**
@@ -1135,7 +1131,7 @@ function set_media( $post_id, $media, $args = [] ) {
 		$media = ( false !== $featured_key ) ? array( $media[ $featured_key ] ) : array();
 	}
 
-	$image_urls_to_update = [];
+	$image_urls_to_update = array();
 
 	foreach ( $media as $media_item ) {
 		$args['source_file'] = $media_item['source_file'];
@@ -1204,12 +1200,12 @@ function set_media( $post_id, $media, $args = [] ) {
 		// Transfer post properties.
 		wp_update_post(
 			wp_slash(
-				[
+				array(
 					'ID'           => $image_id,
 					'post_title'   => $media_item['title'],
 					'post_content' => $media_item['description']['raw'],
 					'post_excerpt' => $media_item['caption']['raw'],
-				]
+				)
 			)
 		);
 	}
@@ -1290,15 +1286,15 @@ function format_media_post( $media_post, $post_id = 0 ) {
  * @since  1.0
  * @return int|bool
  */
-function process_media( $url, $post_id, $args = [] ) {
+function process_media( $url, $post_id, $args = array() ) {
 	global $wp_filesystem;
 
 	$args = wp_parse_args(
 		$args,
-		[
+		array(
 			'use_filesystem' => false,
 			'source_file'    => '',
-		]
+		)
 	);
 
 	/**
@@ -1362,7 +1358,6 @@ function process_media( $url, $post_id, $args = [] ) {
 	$save_source_file_path = false;
 
 	if ( $args['use_filesystem'] && isset( $args['source_file'] ) && ! empty( $args['source_file'] ) ) {
-
 		$source_file = $args['source_file'];
 
 		if ( ! is_a( $wp_filesystem, 'WP_Filesystem_Base' ) ) {
@@ -1372,7 +1367,6 @@ function process_media( $url, $post_id, $args = [] ) {
 
 		// Copy the source file so we don't mess with the original file.
 		if ( $wp_filesystem->exists( $source_file ) ) {
-
 			$temp_name = wp_tempnam( $source_file );
 			$copied    = $wp_filesystem->copy( $source_file, $temp_name, true );
 
@@ -1473,7 +1467,7 @@ function update_image_tag( string $content, array $media_item, int $image_id ) {
 
 		// Try to determine the image size from the size class WordPress adds.
 		$image_size   = 'full';
-		$classes      = explode( ' ', $processor->get_attribute( 'class' ) ?? [] );
+		$classes      = explode( ' ', $processor->get_attribute( 'class' ) ?? array() );
 		$size_classes = array_filter(
 			$classes,
 			function ( $image_class ) {
@@ -1612,10 +1606,10 @@ function update_content_image_urls( int $post_id, array $images ) {
 	// Update the post content.
 	wp_update_post(
 		wp_slash(
-			[
+			array(
 				'ID'           => $post_id,
 				'post_content' => $content,
-			]
+			)
 		)
 	);
 }
@@ -1720,10 +1714,10 @@ function get_processed_content( $post_content ) {
 	/**
 	 * Remove autoembed filter so that actual URL will be pushed and not the generated markup.
 	 */
-	remove_filter( 'the_content', [ $wp_embed, 'autoembed' ], 8 );
+	remove_filter( 'the_content', array( $wp_embed, 'autoembed' ), 8 );
 	// Filter documented in WordPress core.
 	$post_content = apply_filters( 'the_content', $post_content );
-	add_filter( 'the_content', [ $wp_embed, 'autoembed' ], 8 );
+	add_filter( 'the_content', array( $wp_embed, 'autoembed' ), 8 );
 
 	return $post_content;
 }
@@ -1796,7 +1790,7 @@ function set_media_errors( $post_id, $data ) {
 	$errors = get_transient( "dt_media_errors_$post_id" );
 
 	if ( ! $errors ) {
-		$errors = [];
+		$errors = array();
 	}
 
 	if ( is_array( $data ) ) {

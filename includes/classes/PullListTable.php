@@ -19,14 +19,14 @@ class PullListTable extends \WP_List_Table {
 	 *
 	 * @var array
 	 */
-	public $connection_objects = [];
+	public $connection_objects = array();
 
 	/**
 	 * Store record of synced posts
 	 *
 	 * @var array
 	 */
-	public $sync_log = [];
+	public $sync_log = array();
 
 	/**
 	 * Save error to determine if we can show the pull table
@@ -58,17 +58,15 @@ class PullListTable extends \WP_List_Table {
 
 		global $connection_now;
 
-		$columns = [
+		$columns = array(
 			'cb'        => '<input type="checkbox" />',
 			'name'      => esc_html__( 'Name', 'distributor' ),
 			'post_type' => esc_html__( 'Post Type', 'distributor' ),
-		];
+		);
 
 		// Dynamically add the taxonomies to the columns, only if the post type supports the taxonomy.
 		if ( ! empty( $connection_now->pull_taxonomy_terms ) ) {
-
 			foreach ( $connection_now->pull_taxonomy_terms as $taxonomy => $taxonomy_data ) {
-
 				if ( ! empty( $taxonomy_data['post_types'] ) && in_array( $connection_now->pull_post_type, $taxonomy_data['post_types'], true ) ) {
 					$columns[ $taxonomy ] = $taxonomy_data['label'];
 				}
@@ -126,11 +124,11 @@ class PullListTable extends \WP_List_Table {
 			$url
 		);
 
-		$status_links = [
+		$status_links = array(
 			'new'     => '<a href="' . esc_url( $new_url ) . '" class="' . ( ( 'new' === $current_status ) ? 'current' : '' ) . '">' . esc_html__( 'New', 'distributor' ) . '</a>',
 			'pulled'  => '<a href="' . esc_url( $pulled_url ) . '" class="' . ( ( 'pulled' === $current_status ) ? 'current' : '' ) . '">' . esc_html__( 'Pulled', 'distributor' ) . '</a>',
 			'skipped' => '<a href="' . esc_url( $skipped_url ) . '" class="' . ( ( 'skipped' === $current_status ) ? 'current' : '' ) . '">' . esc_html__( 'Skipped', 'distributor' ) . '</a>',
-		];
+		);
 
 		return $status_links;
 	}
@@ -285,7 +283,6 @@ class PullListTable extends \WP_List_Table {
 
 		// If the post type supports the taxonomy, output the taxonomy links.
 		if ( ! empty( $connection_now->pull_taxonomy_terms ) ) {
-
 			foreach ( $connection_now->pull_taxonomy_terms as $taxonomy => $taxonomy_data ) {
 
 				// If the post type does not support the taxonomy, skip it.
@@ -344,12 +341,12 @@ class PullListTable extends \WP_List_Table {
 			$connection_id   = $connection_now->site->blog_id;
 		}
 
-		$actions = [];
+		$actions = array();
 		$disable = false;
 
 		if ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not needed.
 			if ( isset( $this->sync_log[ $item->ID ] ) ) {
-				$actions = [];
+				$actions = array();
 				$disable = true;
 			} else {
 				/**
@@ -367,13 +364,13 @@ class PullListTable extends \WP_List_Table {
 					$draft = '';
 				}
 
-				$actions = [
+				$actions = array(
 					//phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- see `wp_fix_server_vars()`.
 					'pull' => sprintf( '<a href="%s">%s</a>', esc_url( wp_nonce_url( admin_url( 'admin.php?page=pull&action=syndicate&_wp_http_referer=' . rawurlencode( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) . '&post=' . $item->ID . '&connection_type=' . $connection_type . '&connection_id=' . $connection_id . '&pull_post_type=' . $item->post_type . '&dt_as_draft=' . $draft ), 'bulk-distributor_page_pull' ) ), $draft ? esc_html__( 'Pull as draft', 'distributor' ) : esc_html__( 'Pull', 'distributor' ) ),
 					'view' => '<a href="' . esc_url( $item->link ) . '">' . esc_html__( 'View', 'distributor' ) . '</a>',
 					//phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- see `wp_fix_server_vars()`.
 					'skip' => sprintf( '<a href="%s">%s</a>', esc_url( wp_nonce_url( admin_url( 'admin.php?page=pull&action=skip&_wp_http_referer=' . rawurlencode( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) . '&post=' . $item->ID . '&connection_type=' . $connection_type . '&connection_id=' . $connection_id ), 'dt_skip' ) ), esc_html__( 'Skip', 'distributor' ) ),
-				];
+				);
 			}
 		} elseif ( 'skipped' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not needed.
 			// Filter documented above.
@@ -383,22 +380,22 @@ class PullListTable extends \WP_List_Table {
 				$draft = '';
 			}
 
-			$actions = [
+			$actions = array(
 				//phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- see `wp_fix_server_vars()`.
 				'pull'   => sprintf( '<a href="%s">%s</a>', esc_url( wp_nonce_url( admin_url( 'admin.php?page=pull&action=syndicate&_wp_http_referer=' . rawurlencode( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) . '&post=' . $item->ID . '&connection_type=' . $connection_type . '&connection_id=' . $connection_id . '&pull_post_type=' . $item->post_type . '&dt_as_draft=' . $draft ), 'bulk-distributor_page_pull' ) ), $draft ? esc_html__( 'Pull as draft', 'distributor' ) : esc_html__( 'Pull', 'distributor' ) ),
 				//phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- see `wp_fix_server_vars()`.
 				'unskip' => sprintf( '<a href="%s">%s</a>', esc_url( wp_nonce_url( admin_url( 'admin.php?page=pull&action=unskip&_wp_http_referer=' . rawurlencode( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) . '&post=' . $item->ID . '&connection_type=' . $connection_type . '&connection_id=' . $connection_id ), 'dt_unskip' ) ), esc_html__( 'Unskip', 'distributor' ) ),
 				'view'   => '<a href="' . esc_url( $item->link ) . '">' . esc_html__( 'View', 'distributor' ) . '</a>',
-			];
+			);
 		} elseif ( 'pulled' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not needed
 
 			$new_post_id = ( ! empty( $this->sync_log[ (int) $item->ID ] ) ) ? $this->sync_log[ (int) $item->ID ] : 0;
 			$new_post    = get_post( $new_post_id );
 
 			if ( ! empty( $new_post ) ) {
-				$actions = [
+				$actions = array(
 					'view' => '<a href="' . esc_url( get_permalink( $new_post_id ) ) . '">' . esc_html__( 'View', 'distributor' ) . '</a>',
-				];
+				);
 
 				if ( current_user_can( 'edit_post', $new_post_id ) ) {
 					$actions['edit'] = '<a href="' . esc_url( get_edit_post_link( $new_post_id ) ) . '">' . esc_html__( 'Edit', 'distributor' ) . '</a>';
@@ -459,7 +456,7 @@ class PullListTable extends \WP_List_Table {
 
 		$columns  = $this->get_columns();
 		$hidden   = get_hidden_columns( $this->screen );
-		$sortable = [];
+		$sortable = array();
 
 		$data = $this->table_data();
 
@@ -478,12 +475,12 @@ class PullListTable extends \WP_List_Table {
 			$post_type = $connection_now->pull_post_type;
 		}
 
-		$remote_get_args = [
+		$remote_get_args = array(
 			'posts_per_page' => $per_page,
 			'paged'          => $current_page,
 			'post_type'      => $post_type,
 			'dt_pull_list'   => true, // custom argument used to only run code on this screen
-		];
+		);
 
 		if ( ! empty( $_GET['s'] ) ) { // @codingStandardsIgnoreLine Nonce isn't required.
 			$remote_get_args['s'] = rawurlencode( $_GET['s'] ); // @codingStandardsIgnoreLine Nonce isn't required.
@@ -491,9 +488,7 @@ class PullListTable extends \WP_List_Table {
 
 		// Add taxonomy filters to the remote get arguments.
 		if ( ! empty( $connection_now->pull_taxonomy_terms ) ) {
-
 			foreach ( $connection_now->pull_taxonomy_terms as $taxonomy => $taxonomy_data ) {
-
 				if ( 'all' === $connection_now->pull_taxonomy_term[ $taxonomy ] ) {
 					continue;
 				}
@@ -509,9 +504,9 @@ class PullListTable extends \WP_List_Table {
 		if ( is_a( $connection_now, '\Distributor\ExternalConnection' ) ) {
 			$this->sync_log = get_post_meta( $connection_now->id, 'dt_sync_log', true );
 		} else {
-			$this->sync_log = [];
+			$this->sync_log = array();
 
-			$sync_log = get_option( 'dt_sync_log', [] );
+			$sync_log = get_option( 'dt_sync_log', array() );
 
 			if ( ! empty( $sync_log[ $connection_now->site->blog_id ] ) ) {
 				$this->sync_log = $sync_log[ $connection_now->site->blog_id ];
@@ -519,7 +514,7 @@ class PullListTable extends \WP_List_Table {
 		}
 
 		if ( empty( $this->sync_log ) ) {
-			$this->sync_log = [];
+			$this->sync_log = array();
 		}
 
 		$skipped     = array();
@@ -543,12 +538,12 @@ class PullListTable extends \WP_List_Table {
 			}
 
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- meta_key is indexed.
-			$remote_get_args['meta_query'] = [
-				[
+			$remote_get_args['meta_query'] = array(
+				array(
 					'key'     => 'dt_syndicate_time',
 					'compare' => 'NOT EXISTS',
-				],
-			];
+				),
+			);
 		} elseif ( 'skipped' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not required.
 			// Put most recently skipped items first.
 			$skipped     = array_reverse( $skipped );
@@ -572,7 +567,7 @@ class PullListTable extends \WP_List_Table {
 		}
 
 		if ( ! is_array( $remote_get_args['post_type'] ) ) {
-			$remote_get_args['post_type'] = [ $remote_get_args['post_type'] ];
+			$remote_get_args['post_type'] = array( $remote_get_args['post_type'] );
 		}
 
 		$total_items   = 0;
@@ -590,10 +585,10 @@ class PullListTable extends \WP_List_Table {
 		$response_data = array_merge( $response_data, array_values( $remote_get['items'] ) );
 
 		$this->set_pagination_args(
-			[
+			array(
 				'total_items' => $total_items,
 				'per_page'    => $per_page,
-			]
+			)
 		);
 
 		foreach ( $response_data as $item ) {
@@ -629,19 +624,19 @@ class PullListTable extends \WP_List_Table {
 	 */
 	public function get_bulk_actions() {
 		if ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not required.
-			$actions = [
+			$actions = array(
 				'-1'             => esc_html__( 'Bulk Actions', 'distributor' ),
 				'bulk-syndicate' => esc_html__( 'Pull', 'distributor' ),
 				'bulk-skip'      => esc_html__( 'Skip', 'distributor' ),
-			];
+			);
 		} elseif ( 'skipped' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not required.
-			$actions = [
+			$actions = array(
 				'-1'             => esc_html__( 'Bulk Actions', 'distributor' ),
 				'bulk-syndicate' => esc_html__( 'Pull', 'distributor' ),
 				'bulk-unskip'    => esc_html__( 'Unskip', 'distributor' ),
-			];
+			);
 		} else {
-			$actions = [];
+			$actions = array();
 		}
 
 		return $actions;

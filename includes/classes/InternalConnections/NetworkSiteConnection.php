@@ -136,7 +136,7 @@ class NetworkSiteConnection extends Connection {
 		$registered_data_handler = new RegisteredDataHandler( $connection_data );
 		$dt_post_args            = $registered_data_handler->process_registered_data( $dt_post_args );
 
-		$post_meta = $dt_post_args['meta'] ?? [];
+		$post_meta = $dt_post_args['meta'] ?? array();
 
 		add_filter( 'wp_insert_post_data', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'maybe_set_modified_date' ), 10, 2 );
 		// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php
@@ -184,7 +184,6 @@ class NetworkSiteConnection extends Connection {
 			return $new_post_id;
 		}
 
-
 		$output['id'] = $new_post_id;
 
 		update_post_meta( $new_post_id, 'dt_original_blog_id', absint( $original_blog_id ) );
@@ -203,7 +202,7 @@ class NetworkSiteConnection extends Connection {
 		 * @return bool If Distributor should push the post media.
 		 */
 		if ( apply_filters( 'dt_push_post_media', true, $new_post_id, $post_media, $post_id, $args, $this ) ) {
-			Utils\set_media( $new_post_id, $post_media, [ 'use_filesystem' => true ] );
+			Utils\set_media( $new_post_id, $post_media, array( 'use_filesystem' => true ) );
 		}
 
 		$media_errors = get_transient( 'dt_media_errors_' . $new_post_id );
@@ -287,7 +286,7 @@ class NetworkSiteConnection extends Connection {
 				$update                        = true;
 			}
 
-			$post = $this->remote_get( [ 'id' => $item_array['remote_post_id'] ], $insert_args );
+			$post = $this->remote_get( array( 'id' => $item_array['remote_post_id'] ), $insert_args );
 
 			if ( is_wp_error( $post ) ) {
 				$created_posts[] = $post;
@@ -320,7 +319,7 @@ class NetworkSiteConnection extends Connection {
 			$post_array              = $registered_data_handler->process_registered_data( $post_array );
 
 			// Update post meta data against the registered data.
-			$post['meta'] = $post_array['meta'] ?? [];
+			$post['meta'] = $post_array['meta'] ?? array();
 
 			add_filter( 'wp_insert_post_data', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'maybe_set_modified_date' ), 10, 2 );
 
@@ -352,7 +351,7 @@ class NetworkSiteConnection extends Connection {
 				 * @return bool If Distributor should set the post media.
 				 */
 				if ( apply_filters( 'dt_pull_post_media', true, $new_post_id, $post['media'], $item_array['remote_post_id'], $post_array, $this ) ) {
-					\Distributor\Utils\set_media( $new_post_id, $post['media'], [ 'use_filesystem' => true ] );
+					\Distributor\Utils\set_media( $new_post_id, $post['media'], array( 'use_filesystem' => true ) );
 				}
 
 				/**
@@ -394,20 +393,20 @@ class NetworkSiteConnection extends Connection {
 			$connection_map = get_post_meta( $item_array['remote_post_id'], 'dt_connection_map', true );
 
 			if ( empty( $connection_map ) ) {
-				$connection_map = [
-					'internal' => [],
-					'external' => [],
-				];
+				$connection_map = array(
+					'internal' => array(),
+					'external' => array(),
+				);
 			}
 
 			if ( empty( $connection_map['internal'] ) ) {
-				$connection_map['internal'] = [];
+				$connection_map['internal'] = array();
 			}
 
-			$connection_map['internal'][ $current_blog_id ] = [
+			$connection_map['internal'][ $current_blog_id ] = array(
 				'post_id' => (int) $new_post_id,
 				'time'    => time(),
-			];
+			);
 
 			update_post_meta( $item_array['remote_post_id'], 'dt_connection_map', $connection_map );
 
@@ -463,7 +462,7 @@ class NetworkSiteConnection extends Connection {
 	 */
 	public function log_sync( array $item_id_mappings, $blog_id = 0, $overwrite = false ) {
 		$blog_id          = 0 === $blog_id ? $this->site->blog_id : $blog_id;
-		$current_site_log = [];
+		$current_site_log = array();
 
 		if ( false === $overwrite ) {
 			$current_site_log = $this->get_sync_log( $blog_id );
@@ -494,9 +493,9 @@ class NetworkSiteConnection extends Connection {
 	public function get_sync_log( $blog_id = 0 ) {
 		$blog_id = 0 === $blog_id ? $this->site->blog_id : $blog_id;
 
-		$sync_log = get_option( 'dt_sync_log', [] );
+		$sync_log = get_option( 'dt_sync_log', array() );
 
-		$current_site_log = [];
+		$current_site_log = array();
 		if ( ! empty( $sync_log[ $blog_id ] ) ) {
 			$current_site_log = $sync_log[ $blog_id ];
 		}
@@ -578,7 +577,6 @@ class NetworkSiteConnection extends Connection {
 		$query_args = array();
 
 		if ( empty( $id ) ) {
-
 			if ( isset( $args['post__in'] ) ) {
 				if ( empty( $args['post__in'] ) ) {
 
@@ -588,10 +586,10 @@ class NetworkSiteConnection extends Connection {
 					// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php
 					return apply_filters(
 						'dt_remote_get',
-						[
+						array(
 							'items'       => array(),
 							'total_items' => 0,
-						],
+						),
 						$args,
 						$this
 					);
@@ -609,7 +607,7 @@ class NetworkSiteConnection extends Connection {
 			}
 
 			$query_args['post_type']      = ( empty( $args['post_type'] ) ) ? 'post' : $args['post_type'];
-			$query_args['post_status']    = ( empty( $args['post_status'] ) ) ? [ 'publish', 'draft', 'private', 'pending', 'future' ] : $args['post_status'];
+			$query_args['post_status']    = ( empty( $args['post_status'] ) ) ? array( 'publish', 'draft', 'private', 'pending', 'future' ) : $args['post_status'];
 			$query_args['posts_per_page'] = ( empty( $args['posts_per_page'] ) ) ? get_option( 'posts_per_page' ) : $args['posts_per_page'];
 			$query_args['paged']          = ( empty( $args['paged'] ) ) ? 1 : $args['paged'];
 
@@ -635,7 +633,7 @@ class NetworkSiteConnection extends Connection {
 
 			$posts = $posts_query->posts;
 
-			$formatted_posts = [];
+			$formatted_posts = array();
 
 			foreach ( $posts as $post ) {
 				$formatted_posts[] = Utils\prepare_post( $post );
@@ -646,14 +644,13 @@ class NetworkSiteConnection extends Connection {
 			// Filter documented in /includes/classes/ExternalConnections/WordPressExternalConnection.php.
 			return apply_filters(
 				'dt_remote_get',
-				[
+				array(
 					'items'       => $formatted_posts,
 					'total_items' => $posts_query->found_posts,
-				],
+				),
 				$args,
 				$this
 			);
-
 		} else {
 			$post = get_post( $id );
 
@@ -1185,7 +1182,7 @@ class NetworkSiteConnection extends Connection {
 		 *
 		 * @return array List of filtered request args.
 		 */
-		$request = apply_filters( 'dt_update_content_via_request_args', [], $new_post_id, $this );
+		$request = apply_filters( 'dt_update_content_via_request_args', array(), $new_post_id, $this );
 
 		$response = Utils\remote_http_request( $rest_url, $request );
 
@@ -1203,12 +1200,11 @@ class NetworkSiteConnection extends Connection {
 
 		// Grab the rendered response and update the current post.
 		if ( is_a( $data, '\stdClass' ) && isset( $data->content, $data->content->rendered ) ) {
-
 			wp_update_post(
-				[
+				array(
 					'ID'           => $post->ID,
 					'post_content' => $data->content->rendered,
-				]
+				)
 			);
 		}
 	}
