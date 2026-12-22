@@ -45,8 +45,9 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Output the credentials form.
 	 *
-	 * @param  array $args Array of creds.
+	 * @param  array<mixed> $args Array of creds.
 	 * @since  1.1.0
+	 * @return void
 	 */
 	public static function credentials_form( $args = array() ) {
 
@@ -163,8 +164,9 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Helper function to output the credentials section of the authorization form.
 	 *
-	 * @param array   $args        The authentication arguments.
-	 * @param boolean $hidden      Whether to hide the entire section.
+	 * @param array<mixed> $args        The authentication arguments.
+	 * @param boolean      $hidden      Whether to hide the entire section.
+	 * @return void
 	 */
 	public static function credentials_partial( $args, $hidden = false ) {
 
@@ -217,7 +219,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	 * Helper function gets all options.
 	 *
 	 * @since  1.2
-	 * @return  bool|string
+	 * @return array<string, mixed>|string|false
 	 */
 	public static function get_authentication_options() {
 		global $post;
@@ -234,6 +236,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	 * @param  string $key Key to set.
 	 * @param  string $value Value to set.
 	 * @since  1.2
+	 * @return void
 	 */
 	public static function set_authentication_option_by_key( $key, $value ) {
 		global $post;
@@ -249,9 +252,9 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Prepare credentials saving.
 	 *
-	 * @param  array $args Array of creds.
+	 * @param  array<mixed> $args Array of creds.
 	 * @since  1.1.0
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public static function prepare_credentials( $args ) {
 		$auth = array();
@@ -284,9 +287,10 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	 *
 	 * If the credentials are new, start the authorization process.
 	 *
-	 * @param int   $external_connection_id External connection ID.
-	 * @param array $args Array of creds to store.
+	 * @param int          $external_connection_id External connection ID.
+	 * @param array<mixed> $args Array of creds to store.
 	 * @since 1.1.0
+	 * @return void
 	 */
 	public static function store_credentials( $external_connection_id, $args ) {
 
@@ -321,10 +325,10 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Add the Bearer: {Token} authorization header for get requests.
 	 *
-	 * @param  array $args Array of creds to format.
-	 * @param  array $context Current context.
+	 * @param  array<mixed> $args Array of creds to format.
+	 * @param  array<mixed> $context Current context.
 	 * @since  1.1.0
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function format_get_args( $args = array(), $context = array() ) {
 		$saved_access_token = isset( $this->{self::ACCESS_TOKEN_KEY} ) ?
@@ -343,10 +347,10 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Add the Bearer: {Token} authorization header for post requests.
 	 *
-	 * @param  array $args Array of creds to format.
-	 * @param  array $context Current context.
+	 * @param  array<mixed> $args Array of creds to format.
+	 * @param  array<mixed> $context Current context.
 	 * @since  1.1.0
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function format_post_args( $args, $context = array() ) {
 		$saved_access_token = isset( $this->{self::ACCESS_TOKEN_KEY} ) ?
@@ -366,6 +370,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	 *
 	 * @param  string $code Code used to fetch access token.
 	 * @since 1.1.0
+	 * @return bool Whether the token was saved.
 	 */
 	public static function fetch_access_token( $code ) {
 		global $post;
@@ -433,7 +438,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Begin the authorization process which retrieves an authorization code.
 	 *
-	 * @param  array $options Array of options.
+	 * @param  array<mixed> $options Array of options.
 	 * @since 1.1.0
 	 * @return  bool|string
 	 */

@@ -73,8 +73,8 @@ class NetworkSiteConnection extends Connection {
 	/**
 	 * Push post to another internal site
 	 *
-	 * @param  int|WP_Post $post Post or Post ID to push. Required.
-	 * @param  array       $args {
+	 * @param  int|\WP_Post $post Post or Post ID to push. Required.
+	 * @param  array<mixed> $args {
 	 *     Optional. Array of push arguments.
 	 *
 	 *     @type int    $remote_post_id Post ID on remote site. If not provided,
@@ -83,7 +83,7 @@ class NetworkSiteConnection extends Connection {
 	 *                                  Ignored when updating posts. Default 'publish'.
 	 * }
 	 * @since  0.8
-	 * @return array|\WP_Error
+	 * @return array<mixed>|\WP_Error
 	 */
 	public function push( $post, $args = array() ) {
 		if ( empty( $post ) ) {
@@ -113,7 +113,7 @@ class NetworkSiteConnection extends Connection {
 		$post_terms       = $dt_post->get_terms();
 		$post_media       = $dt_post->get_media();
 
-		switch_to_blog( $this->site->blog_id );
+		switch_to_blog( $this->site->id );
 
 		if ( ! empty( $args['remote_post_id'] ) && ! get_post( $args['remote_post_id'] ) ) {
 			// The remote post ID is not valid.
@@ -146,7 +146,7 @@ class NetworkSiteConnection extends Connection {
 		} else {
 			$new_post_id = wp_insert_post( wp_slash( $new_post_args ) );
 		}
-		remove_filter( 'wp_insert_post_data', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'maybe_set_modified_date' ), 10, 2 );
+		remove_filter( 'wp_insert_post_data', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'maybe_set_modified_date' ), 10 );
 
 		if ( is_wp_error( $new_post_id ) ) {
 			/**
@@ -158,7 +158,7 @@ class NetworkSiteConnection extends Connection {
 			 * @param int        $new_post_id The newly created post.
 			 * @param int        $post_id     The original post.
 			 * @param array      $args        The arguments passed into wp_insert_post.
-			 * @param Connection $this        The Distributor connection being pushed to.
+			 * @param \Distributor\Connection $connection        The Distributor connection being pushed to.
 			 */
 			do_action_deprecated(
 				'dt_push_post',
@@ -172,10 +172,10 @@ class NetworkSiteConnection extends Connection {
 			 *
 			 * @since 2.0.0
 			 *
-			 * @param int                   $new_post_id The newly created post.
+			 * @param int|\WP_Error         $new_post_id The newly created post.
 			 * @param int                   $post_id     The original post.
 			 * @param array                 $args        The arguments passed into wp_insert_post.
-			 * @param NetworkSiteConnection $this        The Distributor connection being pushed to.
+			 * @param NetworkSiteConnection $connection        The Distributor connection being pushed to.
 			 */
 			do_action( 'dt_push_network_post', $new_post_id, $post_id, $args, $this );
 
@@ -192,12 +192,12 @@ class NetworkSiteConnection extends Connection {
 		/**
 		 * Allow bypassing of all media processing.
 		 *
-		 * @param bool       true           If Distributor should push the post media.
+		 * @param bool       $push_media If Distributor should push the post media.
 		 * @param int        $new_post_id   The newly created post ID.
 		 * @param array      $post_media    List of media items attached to the post, formatted by {@link \Distributor\Utils\prepare_media()}.
 		 * @param int        $post_id       The original post ID.
 		 * @param array      $args          The arguments passed into wp_insert_post.
-		 * @param Connection $this          The distributor connection being pushed to.
+		 * @param \Distributor\Connection $connection          The distributor connection being pushed to.
 		 *
 		 * @return bool If Distributor should push the post media.
 		 */
@@ -215,12 +215,12 @@ class NetworkSiteConnection extends Connection {
 		/**
 		 * Allow bypassing of all term processing.
 		 *
-		 * @param bool       true           If Distributor should push the post terms.
+		 * @param bool       $push_terms If Distributor should push the post terms.
 		 * @param int        $new_post_id   The newly created post ID.
 		 * @param array      $post_terms    Terms attached to the post, formatted by {@link \Distributor\Utils\prepare_taxonomy_terms()}.
 		 * @param int        $post_id       The original post ID.
 		 * @param array      $args          The arguments passed into wp_insert_post.
-		 * @param Connection $this          The distributor connection being pushed to.
+		 * @param \Distributor\Connection $connection          The distributor connection being pushed to.
 		 *
 		 * @return bool If Distributor should push the post terms.
 		 */
@@ -231,12 +231,12 @@ class NetworkSiteConnection extends Connection {
 		/**
 		 * Allow bypassing of all meta processing.
 		 *
-		 * @param bool       true           If Distributor should push the post meta.
+		 * @param bool       $push_meta If Distributor should push the post meta.
 		 * @param int        $new_post_id   The newly created post ID.
 		 * @param array      $post_meta     Meta attached to the post, formatted by {@link \Distributor\Utils\prepare_meta()}.
 		 * @param int        $post_id       The original post ID.
 		 * @param array      $args          The arguments passed into wp_insert_post.
-		 * @param Connection $this          The distributor connection being pushed to.
+		 * @param \Distributor\Connection $connection          The distributor connection being pushed to.
 		 *
 		 * @return bool If Distributor should push the post meta.
 		 */
@@ -266,9 +266,9 @@ class NetworkSiteConnection extends Connection {
 	 * Pull items. Pass array of posts, each post should look like:
 	 * [ 'remote_post_id' => POST ID TO GET, 'post_id' (optional) => POST ID TO MAP TO ]
 	 *
-	 * @param  array $items Array of items to pull.
+	 * @param  array<mixed> $items Array of items to pull.
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function pull( $items ) {
 		global $dt_pull_messages;
@@ -330,7 +330,7 @@ class NetworkSiteConnection extends Connection {
 			} else {
 				$new_post_id = wp_insert_post( wp_slash( $new_post_args ) );
 			}
-			remove_filter( 'wp_insert_post_data', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'maybe_set_modified_date' ), 10, 2 );
+			remove_filter( 'wp_insert_post_data', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'maybe_set_modified_date' ), 10 );
 
 			if ( ! is_wp_error( $new_post_id ) ) {
 				update_post_meta( $new_post_id, 'dt_original_blog_id', absint( $this->site->blog_id ) );
@@ -341,12 +341,12 @@ class NetworkSiteConnection extends Connection {
 				/**
 				 * Allow bypassing of all media processing.
 				 *
-				 * @param bool                  true            If Distributor should set the post media.
+				 * @param bool                  $pull_media If Distributor should set the post media.
 				 * @param int                   $new_post_id    The newly created post ID.
 				 * @param array                 $post_media     List of media items attached to the post, formatted by {@link \Distributor\Utils\prepare_media()}.
 				 * @param int                   $remote_post_id The original post ID.
 				 * @param array                 $post_array     The arguments passed into wp_insert_post.
-				 * @param NetworkSiteConnection $this           The Distributor connection being pulled from.
+				 * @param NetworkSiteConnection $connection           The Distributor connection being pulled from.
 				 *
 				 * @return bool If Distributor should set the post media.
 				 */
@@ -357,12 +357,12 @@ class NetworkSiteConnection extends Connection {
 				/**
 				 * Allow bypassing of all terms processing.
 				 *
-				 * @param bool                  true            If Distributor should set the post terms.
+				 * @param bool                  $pull_terms If Distributor should set the post terms.
 				 * @param int                   $new_post_id    The newly created post ID.
 				 * @param array                 $post_terms     List of terms items attached to the post, formatted by {@link \Distributor\Utils\prepare_taxonomy_terms()}.
 				 * @param int                   $remote_post_id The original post ID.
 				 * @param array                 $post_array     The arguments passed into wp_insert_post.
-				 * @param NetworkSiteConnection $this           The Distributor connection being pulled from.
+				 * @param NetworkSiteConnection $connection           The Distributor connection being pulled from.
 				 *
 				 * @return bool If Distributor should set the post terms.
 				 */
@@ -373,12 +373,12 @@ class NetworkSiteConnection extends Connection {
 				/**
 				 * Allow bypassing of all meta processing.
 				 *
-				 * @param bool                  true            If Distributor should set the post meta.
+				 * @param bool                  $pull_meta If Distributor should set the post meta.
 				 * @param int                   $new_post_id    The newly created post ID.
 				 * @param array                 $post_meta      List of meta items attached to the post, formatted by {@link \Distributor\Utils\prepare_meta()}.
 				 * @param int                   $remote_post_id The original post ID.
 				 * @param array                 $post_array     The arguments passed into wp_insert_post.
-				 * @param NetworkSiteConnection $this           The Distributor connection being pulled from.
+				 * @param NetworkSiteConnection $connection           The Distributor connection being pulled from.
 				 *
 				 * @return bool If Distributor should set the post meta.
 				 */
@@ -388,7 +388,7 @@ class NetworkSiteConnection extends Connection {
 				}
 			}
 
-			switch_to_blog( $this->site->blog_id );
+			switch_to_blog( $this->site->id );
 
 			$connection_map = get_post_meta( $item_array['remote_post_id'], 'dt_connection_map', true );
 
@@ -415,9 +415,9 @@ class NetworkSiteConnection extends Connection {
 			/**
 			 * Allow the sync'ed post to be updated via a REST request get the rendered content.
 			 *
-			 * @param bool        false          Apply rendered content after a pull? Defaults to false.
+			 * @param bool        $apply_rendered_content          Apply rendered content after a pull? Defaults to false.
 			 * @param int         $new_post_id   The new post ID.
-			 * @param Connection  $this          The Distributor connection pulling the post.
+			 * @param \Distributor\Connection  $connection          The Distributor connection pulling the post.
 			 * @param array       $post_array    The post array used to create the new post.
 			 *
 			 * @return bool Whether to apply rendered content after a pull.
@@ -433,7 +433,7 @@ class NetworkSiteConnection extends Connection {
 			 * @since 1.0
 			 *
 			 * @param int         $new_post_id   The new post ID that was pulled.
-			 * @param Connection  $this          The Distributor connection pulling the post.
+			 * @param \Distributor\Connection  $connection          The Distributor connection pulling the post.
 			 * @param array       $post_array    The original post data retrieved via the connection.
 			 */
 			do_action( 'dt_pull_post', $new_post_id, $this, $post_array );
@@ -455,10 +455,11 @@ class NetworkSiteConnection extends Connection {
 	 *
 	 * This let's us grab all the IDs of posts we've PULLED from a given site
 	 *
-	 * @param array   $item_id_mappings Mapping to log; key = origin post ID, value = new post ID.
-	 * @param int     $blog_id Blog ID.
-	 * @param boolean $overwrite Whether to overwrite the sync log for this site. Default false.
+	 * @param array<int, int|false> $item_id_mappings Mapping to log; key = origin post ID, value = new post ID.
+	 * @param int                   $blog_id Blog ID.
+	 * @param boolean               $overwrite Whether to overwrite the sync log for this site. Default false.
 	 * @since 0.8
+	 * @return void
 	 */
 	public function log_sync( array $item_id_mappings, $blog_id = 0, $overwrite = false ) {
 		$blog_id          = 0 === $blog_id ? $this->site->blog_id : $blog_id;
@@ -489,7 +490,7 @@ class NetworkSiteConnection extends Connection {
 	 * Return the sync log for a specific site
 	 *
 	 * @param int $blog_id Blog ID.
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function get_sync_log( $blog_id = 0 ) {
 		$blog_id = 0 === $blog_id ? $this->site->blog_id : $blog_id;
@@ -508,10 +509,10 @@ class NetworkSiteConnection extends Connection {
 	 * Get the available post types.
 	 *
 	 * @since 1.3
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function get_post_types() {
-		switch_to_blog( $this->site->blog_id );
+		switch_to_blog( $this->site->id );
 		$post_types = Utils\distributable_post_types( 'objects' );
 		restore_current_blog();
 
@@ -523,10 +524,10 @@ class NetworkSiteConnection extends Connection {
 	 *
 	 * @param string $post_type Post type.
 	 *
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function get_post_type_taxonomies( $post_type ) {
-		switch_to_blog( $this->site->blog_id );
+		switch_to_blog( $this->site->id );
 
 		$post_type_taxonomies = array();
 
@@ -543,12 +544,12 @@ class NetworkSiteConnection extends Connection {
 	/**
 	 * Get the available taxonomy terms.
 	 *
-	 * @param array $taxonomies Taxonomies to get terms for.
+	 * @param array<mixed> $taxonomies Taxonomies to get terms for.
 	 *
-	 * @return array|\WP_Error Array of taxonomy terms with items and label, or WP_Error if the request fails.
+	 * @return array<mixed> Array of taxonomy terms with items and label.
 	 */
 	public function get_taxonomy_terms( $taxonomies = array() ) {
-		switch_to_blog( $this->site->blog_id );
+		switch_to_blog( $this->site->id );
 		$taxonomy_terms = Utils\distributable_taxonomy_terms( $taxonomies );
 		restore_current_blog();
 
@@ -561,19 +562,19 @@ class NetworkSiteConnection extends Connection {
 	 * @since  0.8
 	 * @since 2.0.0 Added $new_post_args parameter.
 	 *
-	 * @param  array $args Array of args for getting.
-	 * @param  array $new_post_args {
+	 * @param  array<mixed> $args Array of args for getting.
+	 * @param  array<mixed> $new_post_args {
 	 *    Array of args for creating new post.
 	 *
 	 *    @type string $post_status Post status for new post.
 	 * }
-	 * @return array|WP_Post|bool
+	 * @return array<mixed>|\WP_Post|bool
 	 */
 	public function remote_get( $args = array(), $new_post_args = array() ) {
 
 		$id = ( empty( $args['id'] ) ) ? false : $args['id'];
 
-		switch_to_blog( $this->site->blog_id );
+		switch_to_blog( $this->site->id );
 
 		$query_args = array();
 
@@ -675,6 +676,7 @@ class NetworkSiteConnection extends Connection {
 	 * Setup actions and filters that are need on every page load
 	 *
 	 * @since 0.8
+	 * @return void
 	 */
 	public static function bootstrap() {
 		add_action( 'wp_after_insert_post', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'update_syndicated' ), 99 );
@@ -693,6 +695,7 @@ class NetworkSiteConnection extends Connection {
 	 *
 	 * @param  int $post_id Post ID.
 	 * @since  1.2
+	 * @return void
 	 */
 	public static function remove_distributor_post_from_original( $post_id ) {
 		$original_blog_id = get_post_meta( $post_id, 'dt_original_blog_id', true );
@@ -730,6 +733,7 @@ class NetworkSiteConnection extends Connection {
 	 *
 	 * @param  int $post_id Post ID.
 	 * @since 1.0
+	 * @return void
 	 */
 	public static function separate_syndicated_on_delete( $post_id ) {
 		$connection_map = get_post_meta( $post_id, 'dt_connection_map', true );
@@ -766,6 +770,7 @@ class NetworkSiteConnection extends Connection {
 	 *
 	 * @param  int $post_id Post ID.
 	 * @since 1.0
+	 * @return void
 	 */
 	public static function connect_syndicated_on_untrash( $post_id ) {
 		$connection_map = get_post_meta( $post_id, 'dt_connection_map', true );
@@ -787,8 +792,9 @@ class NetworkSiteConnection extends Connection {
 	/**
 	 * Update syndicated post when original changes
 	 *
-	 * @param  int|WP_Post $post Post ID or WP_Post
+	 * @param  int|\WP_Post $post Post ID or WP_Post
 	 * depending on which action the method is hooked to.
+	 * @return void
 	 */
 	public static function update_syndicated( $post ) {
 		$post    = get_post( $post );
@@ -843,10 +849,10 @@ class NetworkSiteConnection extends Connection {
 	 *
 	 * See https://core.trac.wordpress.org/browser/tags/4.7.2/src/wp-includes/post.php#L3151
 	 *
-	 * @param array $data Post data.
-	 * @param array $postarr Post args.
+	 * @param array<mixed> $data Post data.
+	 * @param array<mixed> $postarr Post args.
 	 * @since 0.8.1
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public static function maybe_set_modified_date( $data, $postarr ) {
 		if ( ! empty( $postarr['post_modified'] ) && ! empty( $postarr['post_modified_gmt'] ) ) {
@@ -865,7 +871,7 @@ class NetworkSiteConnection extends Connection {
 	 *
 	 * @param string $context The context of the authorization.
 	 *
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public static function get_available_authorized_sites( $context = null ) {
 		if ( ! is_multisite() ) {
@@ -915,14 +921,15 @@ class NetworkSiteConnection extends Connection {
 	 * @param string   $context The context of the authorization. Either push or pull.
 	 * @param bool     $force   Force a cache clear. Default false.
 	 *
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public static function build_available_authorized_sites( $user_id = false, $context = null, $force = false ) {
 		$user_id      = ! $user_id ? get_current_user_id() : $user_id;
 		$last_changed = get_site_option( 'last_changed_sites' );
 
 		if ( ! $last_changed ) {
-			$last_changed = self::set_sites_last_changed_time();
+			self::set_sites_last_changed_time();
+			$last_changed = get_site_option( 'last_changed_sites' );
 		}
 
 		$cache_key        = "dt_authorized_sites:$user_id:$context:$last_changed";
@@ -1030,19 +1037,17 @@ class NetworkSiteConnection extends Connection {
 	 * will have caching enabled, so we also store it
 	 * in a site option.
 	 *
-	 * @return string
+	 * @return void
 	 */
 	public static function set_sites_last_changed_time() {
-		$time = microtime();
-		update_site_option( 'last_changed_sites', $time );
-
-		return $time;
+		update_site_option( 'last_changed_sites', microtime() );
 	}
 
 	/**
 	 * Clear the authorized sites cache for a specific user.
 	 *
-	 * @param int $user_id Current user ID.
+	 * @param int|false $user_id Current user ID.
+	 * @return void
 	 */
 	public static function clear_authorized_sites_cache( $user_id = false ) {
 		$last_changed = get_site_option( 'last_changed_sites' );
@@ -1060,6 +1065,7 @@ class NetworkSiteConnection extends Connection {
 	 *
 	 * @since  0.8
 	 * @deprecated 2.0.0
+	 * @return void
 	 */
 	public static function canonicalize_front_end() {
 		_deprecated_function( __METHOD__, '2.0.0' );
@@ -1179,7 +1185,7 @@ class NetworkSiteConnection extends Connection {
 		 *
 		 * @param array                 $list            List of request args.
 		 * @param int                   $new_post_id    The new post ID.
-		 * @param NetworkSiteConnection $this           The distributor connection being pulled from.
+		 * @param NetworkSiteConnection $connection           The distributor connection being pulled from.
 		 *
 		 * @return array List of filtered request args.
 		 */

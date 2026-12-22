@@ -63,6 +63,7 @@ function distributor_get_original_post_link( $post_id = null ) {
  *
  * @param  int $post_id Post ID.
  * @since 1.0
+ * @return void
  */
 function distributor_the_original_post_link( $post_id = null ) {
 	echo esc_url( distributor_get_original_post_link( $post_id ) );
@@ -105,6 +106,7 @@ function distributor_get_original_site_name( $post_id = null ) {
  *
  * @param  int $post_id Post ID.
  * @since 1.0
+ * @return void
  */
 function distributor_the_original_site_name( $post_id = null ) {
 	echo esc_html( distributor_get_original_site_name( $post_id ) );
@@ -147,6 +149,7 @@ function distributor_get_original_site_url( $post_id = null ) {
  *
  * @param  int $post_id Post ID.
  * @since 1.0
+ * @return void
  */
 function distributor_the_original_site_url( $post_id = null ) {
 	echo esc_url( distributor_get_original_site_url( $post_id ) );
@@ -186,6 +189,7 @@ function distributor_get_original_site_link( $post_id = null ) {
  *
  * @param  int $post_id Post ID.
  * @since 1.0
+ * @return void
  */
 function distributor_the_original_site_link( $post_id = null ) {
 	echo wp_kses_post( distributor_get_original_site_link( $post_id ) );
@@ -196,7 +200,7 @@ function distributor_the_original_site_link( $post_id = null ) {
  * Generate a list of information about a given post.
  *
  * @param int $post_id The Post ID.
- * @return array
+ * @return array<mixed>
  */
 function distributor_get_the_connection_source( $post_id = null ) {
 	if ( ! $post_id ) {
@@ -216,6 +220,7 @@ function distributor_get_the_connection_source( $post_id = null ) {
  *
  * @param int|null|mixed    $post_id Post ID.
  * @param string|null|mixed $preface The string that will precede the link.
+ * @return void
  */
 function distributor_the_connection_source( $post_id = null, $preface = null ) {
 	if ( ! $post_id ) {

@@ -15,7 +15,7 @@ class Connections {
 	/**
 	 * Array of connections
 	 *
-	 * @var array
+	 * @var array<mixed>
 	 */
 	public $connections = array();
 
@@ -31,6 +31,7 @@ class Connections {
 	 *
 	 * @param  string $class_name Class name to register.
 	 * @since  0.8
+	 * @return void
 	 */
 	public function register( $class_name ) {
 		$this->connections[ $class_name::$slug ] = $class_name;
@@ -42,7 +43,7 @@ class Connections {
 	 * Get registered connections. Note that these are classes not objects
 	 *
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function get_registered() {
 		return $this->connections;

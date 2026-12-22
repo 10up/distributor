@@ -13,6 +13,7 @@ use Distributor\EnqueueScript;
  * Setup actions and filters
  *
  * @since 1.0
+ * @return void
  */
 function setup() {
 	add_action(
@@ -27,6 +28,8 @@ function setup() {
 
 /**
  * Register distributor help tab
+ *
+ * @return void
  */
 function add_help_tab() {
 	global $pagenow;
@@ -67,6 +70,7 @@ function add_help_tab() {
  *
  * @param  \WP_Post $post Post object.
  * @since  0.8
+ * @return void
  */
 function distributed_to( $post ) {
 	$connection_map = get_post_meta( $post->ID, 'dt_connection_map', true );
@@ -115,6 +119,7 @@ function distributed_to( $post ) {
  *
  * @param  string $hook WP hook.
  * @since  0.8
+ * @return void
  */
 function enqueue_post_scripts_styles( $hook ) {
 	if ( 'post-new.php' !== $hook && 'post.php' !== $hook ) {

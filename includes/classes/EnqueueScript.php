@@ -51,7 +51,7 @@ class EnqueueScript {
 	 * Script dependencies.
 	 *
 	 * @since 2.0.0
-	 * @var array
+	 * @var array<mixed>
 	 */
 	private array $script_dependencies = array();
 
@@ -91,7 +91,7 @@ class EnqueueScript {
 	 * Script localization parameter data.
 	 *
 	 * @since 2.0.0
-	 * @var array|null
+	 * @var array<mixed>|null
 	 */
 	private ?array $localize_script_param_data = null;
 
@@ -154,7 +154,7 @@ class EnqueueScript {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @param array $script_dependencies Script dependencies.
+	 * @param array<mixed> $script_dependencies Script dependencies.
 	 */
 	public function dependencies( array $script_dependencies ): EnqueueScript {
 		$this->script_dependencies = $script_dependencies;
@@ -216,8 +216,8 @@ class EnqueueScript {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @param string $js_variable_name JS variable name.
-	 * @param array  $data             Data to be localized.
+	 * @param string       $js_variable_name JS variable name.
+	 * @param array<mixed> $data             Data to be localized.
 	 */
 	public function register_localize_data( string $js_variable_name, array $data ): EnqueueScript {
 		$this->localize_script_param_name = $js_variable_name;
@@ -256,7 +256,7 @@ class EnqueueScript {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function get_asset_file_data(): array {
 		$script_asset_path = trailingslashit( dirname( $this->absolute_script_path ) )

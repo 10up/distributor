@@ -35,27 +35,27 @@ use WP_Post;
  * @method string get_post_type()
  * @method int|false get_post_thumbnail_id()
  * @method string|false get_post_thumbnail_url( string $size = 'post-thumbnail' )
- * @method string|false get_the_post_thumbnail( string $size = 'post-thumbnail', array $attr = '' )
+ * @method string|false get_the_post_thumbnail( string $size = 'post-thumbnail', string|array<mixed> $attr = '' )
  * @method string get_canonical_url( string $canonical_url = '' )
  * @method string get_author_name( string $author_name = '' )
  * @method string get_author_link( string $author_link = '' )
- * @method array get_meta()
- * @method array get_terms()
- * @method array get_media()
- * @method array get_extra_data()
- * @method array post_data()
- * @method array to_insert( array $args = [] )
- * @method array to_pull_list( array $args = [] )
- * @method array to_rest( array $args = [] )
- * @method array parse_blocks_for_attribute_values( string $block, string $block_name, string|array $block_attribute )
- * @method array get_shortcode_attribute_values( string $content, string $shortcode, string|array $shortcode_attribute )
+ * @method array<mixed> get_meta()
+ * @method array<mixed> get_terms()
+ * @method array<mixed> get_media()
+ * @method array<mixed> get_extra_data()
+ * @method array<mixed> post_data()
+ * @method array<mixed> to_insert( array<mixed> $args = [] )
+ * @method array<mixed> to_pull_list( array<mixed> $args = [] )
+ * @method array<mixed> to_rest( array<mixed> $args = [] )
+ * @method array<mixed> parse_blocks_for_attribute_values( array<mixed> $block, string $block_name, string|array<mixed> $block_attribute )
+ * @method array<mixed> get_shortcode_attribute_values( string $content, string $shortcode, string|array<mixed> $shortcode_attribute )
  */
 class DistributorPost {
 	/**
 	 * The WordPress post object.
 	 *
 	 * @since 2.0.0
-	 * @var WP_Post
+	 * @var WP_Post|false
 	 */
 	public $post = false;
 
@@ -150,7 +150,7 @@ class DistributorPost {
 	 * sites unnecessarily.
 	 *
 	 * @since 2.0.0
-	 * @var array {
+	 * @var array<mixed> {
 	 *    @type string $home_url The site's home page.
 	 *    @type string $site_url The site's WordPress address.
 	 *    @type string $rest_url The site's REST API address.
@@ -166,7 +166,7 @@ class DistributorPost {
 	 * the same method multiple times.
 	 *
 	 * @since 2.0.0
-	 * @var array
+	 * @var array<mixed>
 	 */
 	private $switched_site_cache = array();
 
@@ -249,9 +249,10 @@ class DistributorPost {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @param string $name      Method name.
-	 * @param array  $arguments Method arguments.
+	 * @param string       $name      Method name.
+	 * @param array<mixed> $arguments Method arguments.
 	 * @throws \Error When the method does not exist.
+	 * @return mixed
 	 */
 	public function __call( $name, $arguments ) {
 		$switched  = false;
@@ -487,8 +488,8 @@ class DistributorPost {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @param string $size Thumbnail size. Defaults to 'post-thumbnail'.
-	 * @param array  $attr Optional. Attributes for the image markup. Default empty.
+	 * @param string              $size Thumbnail size. Defaults to 'post-thumbnail'.
+	 * @param string|array<mixed> $attr Optional. Attributes for the image markup. Default empty.
 	 * @return string|false The post's thumbnail HTML or false if no thumbnail is set.
 	 */
 	protected function get_the_post_thumbnail( $size = 'post-thumbnail', $attr = '' ) {
@@ -549,7 +550,7 @@ class DistributorPost {
 			|| ! $this->original_post_url
 		) {
 			if ( null === $author_name ) {
-				return get_the_author_meta( 'display_name', $this->post->post_author );
+				return get_the_author_meta( 'display_name', (int) $this->post->post_author );
 			}
 			return $author_name;
 		}
@@ -582,7 +583,7 @@ class DistributorPost {
 			|| ! $this->original_post_url
 		) {
 			if ( null === $author_link ) {
-				return get_author_posts_url( $this->post->post_author );
+				return get_author_posts_url( (int) $this->post->post_author );
 			}
 			return $author_link;
 		}
@@ -596,7 +597,7 @@ class DistributorPost {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @return array Array of meta data.
+	 * @return array<mixed> Array of meta data.
 	 */
 	protected function get_meta() {
 		return Utils\prepare_meta( $this->post->ID );
@@ -607,9 +608,7 @@ class DistributorPost {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @var array[] {
-	 *    @type WP_Term[] Post terms keyed by taxonomy.
-	 * }
+	 * @return array<string, \WP_Term[]> Post terms keyed by taxonomy.
 	 */
 	protected function get_terms() {
 		return Utils\prepare_taxonomy_terms( $this->post->ID );
@@ -620,14 +619,14 @@ class DistributorPost {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @return array
+	 * @return array<mixed>
 	 */
 	protected function get_media() {
 		$post_id = $this->post->ID;
 		if ( $this->has_blocks() ) {
 			$raw_media = $this->parse_media_blocks();
 		} else {
-			$raw_media = get_attached_media( get_allowed_mime_types(), $post_id );
+			$raw_media = get_attached_media( implode( ',', get_allowed_mime_types() ), $post_id );
 			// Parse images from post content.
 			$parsed_media = $this->parse_images_from_post_content();
 			foreach ( $parsed_media as $media_post ) {
@@ -664,7 +663,7 @@ class DistributorPost {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @return array[] {
+	 * @return array<mixed> {
 	 *   Array of extra data keyed by the data name.
 	 *
 	 *   @type mixed $data_name The extra data returned by the callback function.
@@ -799,7 +798,7 @@ class DistributorPost {
 		 * @since 2.2.0
 		 *
 		 * @param array           $extra_data Extra data for the post.
-		 * @param DistributorPost $this       The DistributorPost object.
+		 * @param DistributorPost $dt_post       The DistributorPost object.
 		 * @return array Extra data for the post.
 		 */
 		$extra_data = apply_filters( 'dt_extra_data', $extra_data, $this );
@@ -812,10 +811,10 @@ class DistributorPost {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @param array        $block           Block to parse.
-	 * @param string       $block_name      Block name to look for.
-	 * @param string|array $block_attribute Block attribute(s) to look for.
-	 * @return array Array of attribute values.
+	 * @param array<mixed>        $block           Block to parse.
+	 * @param string              $block_name      Block name to look for.
+	 * @param string|array<mixed> $block_attribute Block attribute(s) to look for.
+	 * @return array<mixed> Array of attribute values.
 	 */
 	protected function parse_blocks_for_attribute_values( $block, $block_name, $block_attribute ) {
 		$attribute_values = array();
@@ -849,10 +848,10 @@ class DistributorPost {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @param string       $content   The post content.
-	 * @param string       $shortcode The shortcode to look for.
-	 * @param string|array $attribute The attribute(s) to look for.
-	 * @return array Array of attribute values.
+	 * @param string              $content   The post content.
+	 * @param string              $shortcode The shortcode to look for.
+	 * @param string|array<mixed> $attribute The attribute(s) to look for.
+	 * @return array<mixed> Array of attribute values.
 	 */
 	protected function get_shortcode_attribute_values( $content, $shortcode, $attribute ) {
 		$attribute_values = array();
@@ -897,10 +896,6 @@ class DistributorPost {
 		while ( $processor->next_tag( 'img' ) ) {
 			$classes = explode( ' ', $processor->get_attribute( 'class' ) ?? ' ' );
 
-			if ( ! is_array( $classes ) ) {
-				continue;
-			}
-
 			// Filter out classes that are not image classes.
 			$classes = array_filter(
 				$classes,
@@ -922,8 +917,6 @@ class DistributorPost {
 
 			$media[ $media_post->ID ] = $media_post;
 		}
-
-		$media = array_filter( $media );
 
 		return $media;
 	}
@@ -983,7 +976,7 @@ class DistributorPost {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @param array $block Block to parse.
+	 * @param array<mixed> $block Block to parse.
 	 * @return int[] Array of media attachment IDs.
 	 */
 	protected function parse_blocks_for_attachment_id( $block ) {
@@ -1038,7 +1031,7 @@ class DistributorPost {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @return array {
+	 * @return array<mixed> {
 	 *    Post data.
 	 *
 	 *    @type string $title             Post title.
@@ -1089,7 +1082,7 @@ class DistributorPost {
 	 * @todo `distributor_media` needs work for unattached media items.
 	 * @todo check if `distributor_raw_content` should be included here too.
 	 *
-	 * @param  array $args {
+	 * @param  array<mixed> $args {
 	 *     Optional. Array of push arguments.
 	 *
 	 *     @type int    $remote_post_id Post ID on remote site. If not provided,
@@ -1098,7 +1091,7 @@ class DistributorPost {
 	 *                                  Ignored when updating posts.
 	 * }
 	 *
-	 * @return array {
+	 * @return array<mixed> {
 	 *    Post data.
 	 *
 	 *    @type string $post_title   Post title.
@@ -1187,7 +1180,7 @@ class DistributorPost {
 	 *     Optional. Array of push arguments.
 	 *     @see ::to_insert() for arguments.
 	 * }
-	 * @return array Post data formatted for the pull screen.
+	 * @return array<mixed> Post data formatted for the pull screen.
 	 */
 	protected function to_pull_list( $args = array() ) {
 		$display_data = $this->to_insert( $args );
@@ -1223,8 +1216,8 @@ class DistributorPost {
 	 *
 	 * @since 2.0.0
 	 *
-	 * @param array $rest_args Optional. Arguments to be passed to the REST API endpoint.
-	 * @return array Post data formatted for the REST API endpoint.
+	 * @param array<mixed> $rest_args Optional. Arguments to be passed to the REST API endpoint.
+	 * @return array<mixed> Post data formatted for the REST API endpoint.
 	 */
 	protected function to_rest( $rest_args = array() ) {
 		$post_data = $this->post_data();

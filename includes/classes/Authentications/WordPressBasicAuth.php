@@ -44,14 +44,14 @@ class WordPressBasicAuth extends Authentication {
 	/**
 	 * Username
 	 *
-	 * @var string
+	 * @var string|null
 	 */
 	public $username;
 
 	/**
 	 * Password
 	 *
-	 * @var string
+	 * @var string|null
 	 */
 	public $password;
 
@@ -79,7 +79,7 @@ class WordPressBasicAuth extends Authentication {
 	/**
 	 * Access Token
 	 *
-	 * @var string
+	 * @var string|false|null
 	 */
 	public $base64_encoded;
 
@@ -93,7 +93,7 @@ class WordPressBasicAuth extends Authentication {
 	/**
 	 * Setup class
 	 *
-	 * @param array $args Assoc array of args.
+	 * @param array<mixed> $args Assoc array of args.
 	 */
 	public function __construct( $args ) {
 		parent::__construct( $args );
@@ -110,8 +110,9 @@ class WordPressBasicAuth extends Authentication {
 	/**
 	 * Output credentials form for this auth type
 	 *
-	 * @param  array $args Array of args.
+	 * @param  array<mixed> $args Array of args.
 	 * @since  0.8
+	 * @return void
 	 */
 	public static function credentials_form( $args = array() ) {
 		if ( empty( $args['username'] ) ) {
@@ -189,9 +190,9 @@ class WordPressBasicAuth extends Authentication {
 	/**
 	 * Prepare credentials for this auth type
 	 *
-	 * @param  array $args Creds to prepare.
+	 * @param  array<mixed> $args Creds to prepare.
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public static function prepare_credentials( $args ) {
 		$auth = array();
@@ -225,10 +226,10 @@ class WordPressBasicAuth extends Authentication {
 	/**
 	 * Add basic auth headers to get args
 	 *
-	 * @param  array $args Args to format.
-	 * @param  array $context Current context.
+	 * @param  array<mixed> $args Args to format.
+	 * @param  array<mixed> $context Current context.
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function format_get_args( $args = array(), $context = array() ) {
 		if ( ! empty( $this->username ) && ! empty( $this->base64_encoded ) ) {
@@ -245,10 +246,10 @@ class WordPressBasicAuth extends Authentication {
 	/**
 	 * Add basic auth headers to post args
 	 *
-	 * @param  array $args Args to format.
-	 * @param  array $context Current context.
+	 * @param  array<mixed> $args Args to format.
+	 * @param  array<mixed> $context Current context.
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function format_post_args( $args, $context = array() ) {
 		if ( ! empty( $this->username ) && ! empty( $this->base64_encoded ) ) {

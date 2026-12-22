@@ -22,6 +22,8 @@ if ( defined( 'DT_REMOVE_ALL_DATA' ) && true === DT_REMOVE_ALL_DATA ) {
 
 	/**
 	 * Function to delete all relevant data from the site.
+	 *
+	 * @return void
 	 */
 	function distributor_delete_data() {
 		global $wpdb;
@@ -62,6 +64,8 @@ if ( defined( 'DT_REMOVE_ALL_DATA' ) && true === DT_REMOVE_ALL_DATA ) {
 
 	/**
 	 * Delete all relevant options from the options table.
+	 *
+	 * @return void
 	 */
 	function distributor_delete_site_options() {
 		global $wpdb;
@@ -127,6 +131,8 @@ if ( defined( 'DT_REMOVE_ALL_DATA' ) && true === DT_REMOVE_ALL_DATA ) {
 
 	/**
 	 * Delete all relevant options from the sitemeta table (multisite only).
+	 *
+	 * @return void
 	 */
 	function distributor_delete_sitemeta_options() {
 		global $wpdb;
@@ -190,7 +196,7 @@ if ( defined( 'DT_REMOVE_ALL_DATA' ) && true === DT_REMOVE_ALL_DATA ) {
 		// Loop through each site in the network.
 		$distributor_sites = get_sites();
 		foreach ( $distributor_sites as $distributor_site ) {
-			switch_to_blog( $distributor_site->blog_id );
+			switch_to_blog( $distributor_site->id );
 			distributor_delete_data();
 			restore_current_blog();
 		}

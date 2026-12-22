@@ -14,6 +14,7 @@ use Distributor\Utils;
  * Setup actions and filters
  *
  * @since 0.8
+ * @return void
  */
 function setup() {
 	add_action(
@@ -41,6 +42,7 @@ function setup() {
  * Setup custom admin columns
  *
  * @since 1.0
+ * @return void
  */
 function setup_columns() {
 	$post_types = \Distributor\Utils\distributable_post_types();
@@ -55,8 +57,8 @@ function setup_columns() {
  * Add Distributor column to post table to indicate a posts link status
  *
  * @since  1.0
- * @param  array $columns Array of columns.
- * @return array
+ * @param  array<string, string> $columns Array of columns.
+ * @return array<mixed>
  */
 function add_distributor_column( $columns ) {
 	unset( $columns['date'] );
@@ -73,6 +75,7 @@ function add_distributor_column( $columns ) {
  * @param  string $column_name Column name.
  * @param  int    $post_id Post ID.
  * @since  1.0
+ * @return void
  */
 function output_distributor_column( $column_name, $post_id ) {
 	if ( 'distributor' === $column_name ) {
@@ -102,11 +105,11 @@ function output_distributor_column( $column_name, $post_id ) {
 /**
  * Remove quick edit for linked posts
  *
- * @param  array    $actions Array of current actions.
- * @param  \WP_Post $post Post object.
+ * @param  array<string, string> $actions Array of current actions.
+ * @param  \WP_Post              $post Post object.
  *
  * @since  0.8
- * @return array
+ * @return array<mixed>
  */
 function remove_quick_edit( $actions, $post ) {
 	$original_blog_id   = get_post_meta( $post->ID, 'dt_original_blog_id', true );
@@ -175,6 +178,7 @@ function add_linked_class( $classes ) {
  *
  * @param  \WP_Post $post Post object.
  * @since  0.8
+ * @return void
  */
 function syndication_date( $post ) {
 	$original_blog_id   = get_post_meta( $post->ID, 'dt_original_blog_id', true );
@@ -213,6 +217,7 @@ function syndication_date( $post ) {
  * Remove old revisions meta box
  *
  * @since  1.0
+ * @return void
  */
 function add_revisions_meta_box() {
 	global $post;
@@ -239,6 +244,7 @@ function add_revisions_meta_box() {
  *
  * @param  int $post_id Post ID.
  * @since  1.2
+ * @return void
  */
 function new_revisions_meta_box( $post_id ) {
 	$post_type = get_post_type_object( get_post_type( $post_id ) );
@@ -260,6 +266,7 @@ function new_revisions_meta_box( $post_id ) {
  * @param  \WP_Post $post Post object.
  *
  * @since  1.0
+ * @return void
  */
 function replace_revisions_meta_box( $post_type, $context, $post ) {
 	if ( empty( $post ) ) {
@@ -291,6 +298,7 @@ function replace_revisions_meta_box( $post_type, $context, $post ) {
  * Unlink post
  *
  * @since  0.8
+ * @return void
  */
 function unlink() {
 	if ( empty( $_GET['action'] ) || 'unlink' !== $_GET['action'] || empty( $_GET['post'] ) ) {
@@ -306,7 +314,7 @@ function unlink() {
 		 *
 		 * @since 1.0
 		 *
-		 * @param bool true       Whether the post is allowed to be unlinked. Default true.
+		 * @param bool $allow_unlink       Whether the post is allowed to be unlinked. Default true.
 		 * @param int  $post_id   The ID of the post attempting to be unlinked.
 		 *
 		 * @return bool Whether the post is allowed to be unlinked.
@@ -361,6 +369,7 @@ function original_links_to_post( $post_id ) {
  * Restore post link
  *
  * @since  0.8
+ * @return void
  */
 function link() {
 	if ( empty( $_GET['action'] ) || 'link' !== $_GET['action'] || empty( $_GET['post'] ) ) {
@@ -449,6 +458,7 @@ function link() {
  *
  * @param  \WP_Post $post Post object.
  * @since  0.8
+ * @return void
  */
 function syndicated_message( $post ) {
 
@@ -579,6 +589,7 @@ function syndicated_message( $post ) {
  *
  * @param  string $hook WP hook.
  * @since  0.8
+ * @return void
  */
 function enqueue_post_scripts( $hook ) {
 	if ( 'post-new.php' !== $hook && 'post.php' !== $hook ) {
@@ -630,6 +641,7 @@ function enqueue_post_scripts( $hook ) {
  * Output gutenberg JS
  *
  * @since 1.2
+ * @return void
  */
 function enqueue_gutenberg_edit_scripts() {
 	global $post;
@@ -717,6 +729,7 @@ function enqueue_gutenberg_edit_scripts() {
  *
  * @param  string $hook WP hook.
  * @since  0.8
+ * @return void
  */
 function enqueue_edit_scripts( $hook ) {
 	if ( 'edit.php' !== $hook ) {

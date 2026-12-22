@@ -13,6 +13,7 @@ use Distributor\EnqueueScript;
  * Setup actions and filters
  *
  * @since 0.8
+ * @return void
  */
 function setup() {
 	add_action(
@@ -30,6 +31,7 @@ function setup() {
  * Create list table
  *
  * @since 0.8
+ * @return void
  */
 function setup_list_table() {
 	global $connection_list_table;
@@ -39,19 +41,19 @@ function setup_list_table() {
 	if ( ! empty( $_COOKIE['dt-skipped'] ) ) {
 		$dt_pull_messages['skipped'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
-		setcookie( 'dt-skipped', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+		setcookie( 'dt-skipped', '1', time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	} elseif ( ! empty( $_COOKIE['dt-unskipped'] ) ) {
 		$dt_pull_messages['unskipped'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
-		setcookie( 'dt-unskipped', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+		setcookie( 'dt-unskipped', '1', time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	} elseif ( ! empty( $_COOKIE['dt-syndicated'] ) ) {
 		$dt_pull_messages['syndicated'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
-		setcookie( 'dt-syndicated', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+		setcookie( 'dt-syndicated', '1', time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	} elseif ( ! empty( $_COOKIE['dt-duplicated'] ) ) {
 		$dt_pull_messages['duplicated'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
-		setcookie( 'dt-duplicated', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+		setcookie( 'dt-duplicated', '1', time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	}
 
 	$external_connections = new \WP_Query(
@@ -125,6 +127,7 @@ function setup_list_table() {
  *
  * @param  string $hook WP hook.
  * @since  0.8
+ * @return void
  */
 function admin_enqueue_scripts( $hook ) {
 	if ( 'distributor_page_pull' !== $hook || empty( $_GET['page'] ) || 'pull' !== $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
@@ -148,6 +151,7 @@ function admin_enqueue_scripts( $hook ) {
  * Set up admin menu
  *
  * @since 0.8
+ * @return void
  */
 function action_admin_menu() {
 	$hook = add_submenu_page(
@@ -159,7 +163,7 @@ function action_admin_menu() {
 		 *
 		 * @since 1.0.0
 		 *
-		 * @param string 'manage_options' The capability allowed to pull content.
+		 * @param string $capability The capability allowed to pull content.
 		 *
 		 * @return string The capability allowed to pull content.
 		 */
@@ -188,6 +192,7 @@ function set_screen_option( $status, $option, $value ) {
  * Set up screen options
  *
  * @since 0.8
+ * @return void
  */
 function screen_option() {
 
@@ -225,6 +230,7 @@ function get_authorized_internal_connection( $blog_id ) {
  * Process content changing actions
  *
  * @since  0.8
+ * @return void
  */
 function process_actions() {
 	global $connection_list_table;
@@ -312,11 +318,11 @@ function process_actions() {
 			$connection->log_sync( $post_id_mappings );
 
 			if ( empty( $dt_pull_messages['duplicated'] ) ) {
-				setcookie( 'dt-syndicated', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+				setcookie( 'dt-syndicated', '1', time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 			}
 
 			if ( ! empty( $dt_pull_messages['duplicated'] ) ) {
-				setcookie( 'dt-duplicated', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+				setcookie( 'dt-duplicated', '1', time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 			}
 
 			// Redirect to the pulled content tab.
@@ -361,7 +367,7 @@ function process_actions() {
 
 			$connection->log_sync( $post_mapping );
 
-			setcookie( 'dt-skipped', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+			setcookie( 'dt-skipped', '1', time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 
 			// Redirect to the skipped content tab.
 			wp_safe_redirect( add_query_arg( 'status', 'skipped', wp_get_referer() ) );
@@ -407,7 +413,7 @@ function process_actions() {
 
 			$connection->log_sync( $sync_log, intval( $_GET['connection_id'] ), true );
 
-			setcookie( 'dt-unskipped', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+			setcookie( 'dt-unskipped', '1', time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 
 			// Redirect to the new content tab.
 			wp_safe_redirect( add_query_arg( 'status', 'new', wp_get_referer() ) );
@@ -419,11 +425,15 @@ function process_actions() {
  * Output pull dashboard with custom list table
  *
  * @since 0.8
+ * @return void
  */
 function dashboard() {
 	global $connection_list_table;
 	global $connection_now;
 	global $dt_pull_messages;
+
+	$connection_type = '';
+	$connection_id   = 0;
 
 	if ( ! empty( $connection_now ) ) {
 		if ( is_a( $connection_now, '\Distributor\ExternalConnection' ) ) {
@@ -650,6 +660,7 @@ function dashboard() {
  * Get pull errors saved in transient and display it to user.
  *
  * @todo Log persistent
+ * @return void
  */
 function output_pull_errors() {
 	global $connection_now;

@@ -16,6 +16,7 @@ use Distributor\Utils;
  * Setup actions and filters
  *
  * @since 2.0.0
+ * @return void
  */
 function setup() {
 	add_action(
@@ -26,7 +27,7 @@ function setup() {
 			 *
 			 * @since 2.0.0
 			 *
-			 * @param bool true Whether the debug info should be enabled.
+			 * @param bool $enabled Whether the debug info should be enabled.
 			 *
 			 * @return bool Whether the debug info should be enabled.
 			 */
@@ -45,6 +46,7 @@ function setup() {
  * @since  2.0.0
  *
  * @param int $hook Hook suffix for the current admin page.
+ * @return void
  */
 function enqueue_scripts( $hook ) {
 	if ( 'site-health.php' !== $hook ) {
@@ -72,9 +74,9 @@ function enqueue_scripts( $hook ) {
  *
  * @since 2.0.0
  *
- * @param array $info The full array of site debug information.
+ * @param array<mixed> $info The full array of site debug information.
  *
- * @return array Filtered debug information.
+ * @return array<mixed> Filtered debug information.
  */
 function add_debug_info( $info ) {
 
@@ -144,6 +146,7 @@ function add_debug_info( $info ) {
  * Get and format internal connections.
  *
  * @deprecated 2.0.4 Use get_formatted_internal_connections
+ * @return array<string, string>|string
  */
 function get_formatted_internal_connnections() {
 	_deprecated_function( __FUNCTION__, '2.0.4', __NAMESPACE__ . '\\get_formatted_internal_connections' );
@@ -153,7 +156,7 @@ function get_formatted_internal_connnections() {
 /**
  * Get and format internal connections.
  *
- * @return array
+ * @return array<string, string>|string
  */
 function get_formatted_internal_connections() {
 	if ( empty( Connections::factory()->get_registered()['networkblog'] ) ) {
@@ -165,10 +168,10 @@ function get_formatted_internal_connections() {
 
 	foreach ( $sites as $site_array ) {
 		$internal_connection  = new NetworkSiteConnection( $site_array['site'] );
-		$site_name            = get_blog_option( $internal_connection->site->blog_id, 'blogname' );
+		$site_name            = get_blog_option( $internal_connection->site->id, 'blogname' );
 		$data                 = array(
 			__( 'Blog ID', 'distributor' )      => $internal_connection->site->blog_id,
-			__( 'URL', 'distributor' )          => get_blog_option( $internal_connection->site->blog_id, 'home' ),
+			__( 'URL', 'distributor' )          => get_blog_option( $internal_connection->site->id, 'home' ),
 			__( 'Registered', 'distributor' )   => $internal_connection->site->registered,
 			__( 'Last updated', 'distributor' ) => $internal_connection->site->last_updated,
 		);
@@ -186,6 +189,7 @@ function get_formatted_internal_connections() {
  * Get and format external connections.
  *
  * @deprecated 2.0.4 Use get_formatted_external_connections
+ * @return array<string, string>|string
  */
 function get_formatted_external_connnections() {
 	_deprecated_function( __FUNCTION__, '2.0.4', __NAMESPACE__ . '\\get_formatted_external_connections' );
@@ -195,7 +199,7 @@ function get_formatted_external_connnections() {
 /**
  * Get and format external connections.
  *
- * @return array
+ * @return array<string, string>|string
  */
 function get_formatted_external_connections() {
 
@@ -249,7 +253,7 @@ function get_formatted_external_connections() {
 			__( 'Version', 'distributor' )               => get_external_connection_version( $external_connection->base_url ),
 			__( 'Status', 'distributor' )                => get_external_connection_status( $external_connection_status ),
 			__( 'Auth method', 'distributor' )           => 'wp' === $external_connection_type ? __( 'Username / Password', 'distributor' ) : __( 'WordPress.com Application', 'distributor' ),
-			__( 'Username', 'distributor' )              => $external_connection->auth_handler->username,
+			__( 'Username', 'distributor' )              => $external_connection->auth_handler->username ?? '',
 			__( 'Roles Allowed to Push', 'distributor' ) => implode( ', ', $external_connection_allowed_roles ),
 			__( 'Additional data', 'distributor' )       => preg_replace( '/,"/', ', "', wp_json_encode( $external_connection_status ) ),
 		);
@@ -284,7 +288,8 @@ function get_external_connection_version( $url ) {
 /**
  * Get external connection status.
  *
- * @param array $external_connection_status External connection status meta.
+ * @param array<mixed> $external_connection_status External connection status meta.
+ * @return string
  */
 function get_external_connection_status( $external_connection_status ) {
 	$status = __( 'valid', 'distributor' );
@@ -307,7 +312,8 @@ function get_external_connection_status( $external_connection_status ) {
 /**
  * Format connection data for displaying.
  *
- * @param array $data Assoc array of connection data.
+ * @param array<mixed> $data Assoc array of connection data.
+ * @return string
  */
 function format_connection_data( $data ) {
 	$formatted = array_map(

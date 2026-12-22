@@ -17,7 +17,7 @@ class RegisteredDataHandler {
 	 * The Connection data array.
 	 *
 	 * @since 2.2.0
-	 * @var array
+	 * @var array<mixed>
 	 */
 	public $connection_data = array();
 
@@ -26,7 +26,7 @@ class RegisteredDataHandler {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @param array $connection_data The connection data array.
+	 * @param array<mixed> $connection_data The connection data array.
 	 */
 	public function __construct( $connection_data = array() ) {
 		$this->connection_data = $connection_data;
@@ -37,9 +37,9 @@ class RegisteredDataHandler {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @param array $block               The block to search and replace inner content.
-	 * @param array $replacement_strings Array of search and replace strings for inner content.
-	 * @return array The block with inner content replaced.
+	 * @param array<mixed> $block               The block to search and replace inner content.
+	 * @param array<mixed> $replacement_strings Array of search and replace strings for inner content.
+	 * @return array<mixed> The block with inner content replaced.
 	 */
 	public function search_replace_block_inner_content( $block, $replacement_strings ) {
 		if ( empty( $replacement_strings ) ) {
@@ -60,12 +60,12 @@ class RegisteredDataHandler {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @param array $blocks          Array of blocks.
-	 * @param array $registered_data Array of registered data.
-	 * @param array $extra_data      Array of extra data provided by source for the registered data.
-	 * @param array $post_data       Array of post data.
-	 * @param int   $index           Index of the extra data.
-	 * @return array Array with 'blocks' (processed blocks), 'modified' (bool), and 'index' (int).
+	 * @param array<mixed> $blocks          Array of blocks.
+	 * @param array<mixed> $registered_data Array of registered data.
+	 * @param array<mixed> $extra_data      Array of extra data provided by source for the registered data.
+	 * @param array<mixed> $post_data       Array of post data.
+	 * @param int          $index           Index of the extra data.
+	 * @return array<mixed> Array with 'blocks' (processed blocks), 'modified' (bool), and 'index' (int).
 	 */
 	public function process_blocks_data_recursive( $blocks, $registered_data, $extra_data, $post_data, $index = 0 ) {
 		$callback_fn     = $registered_data['post_distribute_cb'] ?? null;
@@ -118,7 +118,7 @@ class RegisteredDataHandler {
 
 						// Handle inner content replacements for media blocks.
 						$type = $registered_data['type'] ?? '';
-						if ( 'media' === $type && ! empty( $replacement ) ) {
+						if ( 'media' === $type ) {
 							$from_url = $current_extra_data['url'] ?? '';
 							$to_url   = wp_get_attachment_url( $replacement );
 
@@ -174,9 +174,9 @@ class RegisteredDataHandler {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @param array $post_data The post data.
-	 * @param bool  $is_rest   Whether the post data is from the REST API.
-	 * @return array $post_data The processed post data.
+	 * @param array<mixed> $post_data The post data.
+	 * @param bool         $is_rest   Whether the post data is from the REST API.
+	 * @return array<mixed> $post_data The processed post data.
 	 */
 	public function process_registered_data( $post_data, $is_rest = false ) {
 		$unprocessed_post_data = $post_data;
@@ -270,11 +270,11 @@ class RegisteredDataHandler {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @param array $post_meta       The post meta data.
-	 * @param array $registered_data The distributor registered data.
-	 * @param array $extra_data      The extra data for the given registered data.
-	 * @param array $post_data       The post data.
-	 * @return array $post_data The processed post data.
+	 * @param array<mixed> $post_meta       The post meta data.
+	 * @param array<mixed> $registered_data The distributor registered data.
+	 * @param array<mixed> $extra_data      The extra data for the given registered data.
+	 * @param array<mixed> $post_data       The post data.
+	 * @return array<mixed> $post_data The processed post data.
 	 */
 	public function process_registered_post_meta_data( $post_meta, $registered_data, $extra_data, $post_data ) {
 		$attributes            = $registered_data['attributes'] ?? array();
@@ -346,10 +346,10 @@ class RegisteredDataHandler {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @param string $post_content    The post content.
-	 * @param array  $registered_data The distributor registered data.
-	 * @param array  $extra_data      The extra data for the given registered data.
-	 * @param array  $post_data       The post data.
+	 * @param string       $post_content    The post content.
+	 * @param array<mixed> $registered_data The distributor registered data.
+	 * @param array<mixed> $extra_data      The extra data for the given registered data.
+	 * @param array<mixed> $post_data       The post data.
 	 * @return string $post_content The updated post content.
 	 */
 	public function process_registered_block_data( $post_content, $registered_data, $extra_data, $post_data ) {
@@ -372,12 +372,12 @@ class RegisteredDataHandler {
 		 *
 		 * @since 2.2.0
 		 *
-		 * @param array $post_content             The post content.
+		 * @param string $post_content             The post content.
 		 * @param array $registered_data          The distributor registered data.
 		 * @param array $extra_data               The extra data for the given registered data.
 		 * @param array $post_data                The post data.
-		 * @param array $unprocessed_post_content The post content before processing the registered data.
-		 * @return array $post_content The updated post content.
+		 * @param string $unprocessed_post_content The post content before processing the registered data.
+		 * @return string $post_content The updated post content.
 		 */
 		return apply_filters( 'dt_after_registered_block_data_processed', $post_content, $registered_data, $extra_data, $post_data, $unprocessed_post_content );
 	}
@@ -387,10 +387,10 @@ class RegisteredDataHandler {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @param string $post_content    The post content.
-	 * @param array  $registered_data The distributor registered data.
-	 * @param array  $extra_data      The extra data for the given registered data.
-	 * @param array  $post_data       The post data.
+	 * @param string       $post_content    The post content.
+	 * @param array<mixed> $registered_data The distributor registered data.
+	 * @param array<mixed> $extra_data      The extra data for the given registered data.
+	 * @param array<mixed> $post_data       The post data.
 	 * @return string $post_content The updated post content.
 	 */
 	public function process_registered_shortcode_data( $post_content, $registered_data, $extra_data, $post_data ) {
@@ -459,12 +459,12 @@ class RegisteredDataHandler {
 		 *
 		 * @since 2.2.0
 		 *
-		 * @param array $post_content             The post content.
+		 * @param string $post_content             The post content.
 		 * @param array $registered_data          The distributor registered data.
 		 * @param array $extra_data               The extra data for the given registered data.
 		 * @param array $post_data                The post data.
-		 * @param array $unprocessed_post_content The post content before processing the registered data.
-		 * @return array $post_content The updated post content.
+		 * @param string $unprocessed_post_content The post content before processing the registered data.
+		 * @return string $post_content The updated post content.
 		 */
 		return apply_filters( 'dt_after_registered_shortcode_data_processed', $post_content, $registered_data, $extra_data, $post_data, $unprocessed_post_content );
 	}
@@ -476,7 +476,7 @@ class RegisteredDataHandler {
 	 *
 	 * @param int  $term_id     The term ID.
 	 * @param bool $with_parent Whether to include the parent term data.
-	 * @return array|int The term extra data.
+	 * @return array<mixed>|int The term extra data.
 	 */
 	public function prepare_registered_data_term( $term_id, $with_parent = false ) {
 		$term = get_term( $term_id );
@@ -504,9 +504,9 @@ class RegisteredDataHandler {
 	 *
 	 * @since 2.2.0
 	 *
-	 * @param array $term_data        The term data to be processed.
-	 * @param bool  $process_parent   Whether to process the parent term.
-	 * @param bool  $update_hierarchy Whether to update the term hierarchy.
+	 * @param array<mixed> $term_data        The term data to be processed.
+	 * @param bool         $process_parent   Whether to process the parent term.
+	 * @param bool         $update_hierarchy Whether to update the term hierarchy.
 	 * @return int The term ID of the processed term.
 	 */
 	public function process_registered_data_term( $term_data, $process_parent = false, $update_hierarchy = false ) {
@@ -567,9 +567,9 @@ class RegisteredDataHandler {
 	 * Since the target site cannot pull the post, we push it to the target site,
 	 * retrieve the remote post ID, and include it in the extra data sent to the target site.
 	 *
-	 * @param array                           $post_data The post data to process for the external connection.
+	 * @param array<mixed>                    $post_data The post data to process for the external connection.
 	 * @param \Distributor\ExternalConnection $connection The connection object.
-	 * @return array The processed extra data.
+	 * @return array<mixed> The processed extra data.
 	 */
 	public function pre_process_registered_data_post( $post_data, $connection ) {
 		$extra_data = $post_data['distributor_extra_data'] ?? array();
@@ -586,7 +586,7 @@ class RegisteredDataHandler {
 				}
 			);
 
-			if ( ! empty( $registered_post_data ) && ! empty( $extra_data ) ) {
+			if ( ! empty( $registered_post_data ) ) {
 				$prevent_processing = function () {
 					return false;
 				};

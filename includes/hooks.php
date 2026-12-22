@@ -13,6 +13,8 @@ use WP_Post;
 
 /**
  * Setup actions and filters
+ *
+ * @return void
  */
 function setup() {
 	$n = function ( $callback_function ) {
@@ -48,8 +50,8 @@ function get_canonical_url( $canonical_url, $post ) {
  *
  * @since 2.0.0
  *
- * @param string                                                  $canonical_url Canonical URL.
- * @param Yoast\WP\SEO\Presentations\Indexable_Presentation|false $presentation  Yoast SEO meta tag presenter. False: filter applied in legacy format.
+ * @param string       $canonical_url Canonical URL.
+ * @param object|false $presentation  Yoast SEO's Indexable_Presentation object. False: filter applied in legacy format.
  * @return string Modified canonical URL.
  */
 function wpseo_canonical( $canonical_url, $presentation = false ) {
@@ -74,8 +76,8 @@ function wpseo_canonical( $canonical_url, $presentation = false ) {
  *
  * @since 2.0.0
  *
- * @param string                                                  $og_url        OpenGraph URL.
- * @param Yoast\WP\SEO\Presentations\Indexable_Presentation|false $presentation  Yoast SEO meta tag presenter. False: filter applied in legacy format.
+ * @param string       $og_url        OpenGraph URL.
+ * @param object|false $presentation  Yoast SEO's Indexable_Presentation object. False: filter applied in legacy format.
  * @return string Modified OpenGraph URL.
  */
 function wpseo_opengraph_url( $og_url, $presentation = false ) {

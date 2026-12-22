@@ -22,6 +22,13 @@ class SubscriptionsController extends \WP_REST_Controller {
 	protected $post_type;
 
 	/**
+	 * Post meta fields
+	 *
+	 * @var \WP_REST_Post_Meta_Fields
+	 */
+	protected $meta;
+
+	/**
 	 * Register controller
 	 *
 	 * @since 1.0
@@ -40,6 +47,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 	 * Register subscription routes
 	 *
 	 * @since 1.0
+	 * @return void
 	 */
 	public function register_routes() {
 
@@ -132,9 +140,9 @@ class SubscriptionsController extends \WP_REST_Controller {
 	 * @deprecated 2.3.1 Subscription signatures are verified in the endpoint
 	 *                   permission callbacks instead.
 	 *
-	 * @param  WP_Error|null|bool $status The authentication status.
+	 * @param  \WP_Error|null|bool $status The authentication status.
 	 *
-	 * @return WP_Error|null|bool The unmodified authentication status.
+	 * @return \WP_Error|null|bool The unmodified authentication status.
 	 */
 	public function dt_verify_signature_authentication( $status ) {
 		_deprecated_function( __METHOD__, '2.3.1', 'Distributor\\API\\SubscriptionsController::verify_subscription_signature()' );
@@ -146,7 +154,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 	 * Verify the subscription signature sent with a request against the
 	 * signature stored on the post being updated.
 	 *
-	 * @param  WP_REST_Request $request Full details about the request.
+	 * @param  \WP_REST_Request $request Full details about the request.
 	 * @since  2.3.1
 	 * @return true|\WP_Error True if the signature is valid, \WP_Error object otherwise.
 	 */
@@ -177,7 +185,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 	/**
 	 * Determine if receive endpoint permissions are correct.
 	 *
-	 * @param  WP_REST_Request $request Full details about the request.
+	 * @param  \WP_REST_Request $request Full details about the request.
 	 * @since  1.0
 	 * @return true|\WP_Error True if the request has receive access, \WP_Error object otherwise.
 	 */
@@ -190,9 +198,9 @@ class SubscriptionsController extends \WP_REST_Controller {
 	 * we are receiving an update from a pulled post, we wouldn't have access to push since source connections are one-way
 	 * intentionally.
 	 *
-	 * @param  WP_REST_Request $request Full details about the request.
+	 * @param  \WP_REST_Request $request Full details about the request.
 	 * @since  1.0
-	 * @return WP_REST_Response|\WP_Error Response object on success, or \WP_Error object on failure.
+	 * @return \WP_REST_Response|\WP_Error Response object on success, or \WP_Error object on failure.
 	 */
 	public function receive_item( $request ) {
 		$post = get_post( (int) $request['post_id'] );
@@ -345,8 +353,8 @@ class SubscriptionsController extends \WP_REST_Controller {
 			 *
 			 * @since 1.3.8
 			 *
-			 * @param WP_Post         $post    Updated post object.
-			 * @param WP_REST_Request $request Request object.
+			 * @param \WP_Post         $post    Updated post object.
+			 * @param \WP_REST_Request $request Request object.
 			 */
 			do_action( 'dt_process_subscription_attributes', $post, $request );
 
@@ -362,6 +370,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 	 *
 	 * @param  int $post_id Post ID.
 	 * @since  1.0
+	 * @return array<string, int|string>
 	 */
 	protected function get_response_array( $post_id ) {
 		return array(
@@ -375,7 +384,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 	/**
 	 * Ensure user has permissions to create a subscription.
 	 *
-	 * @param  WP_REST_Request $request Full details about the request.
+	 * @param  \WP_REST_Request $request Full details about the request.
 	 * @since  1.0
 	 * @return true|\WP_Error True if the request has access to create items, \WP_Error object otherwise.
 	 */
@@ -408,9 +417,9 @@ class SubscriptionsController extends \WP_REST_Controller {
 	/**
 	 * Create a subscription
 	 *
-	 * @param  WP_REST_Request $request Full details about the request.
+	 * @param  \WP_REST_Request $request Full details about the request.
 	 * @since  1.0
-	 * @return WP_REST_Response|\WP_Error Response object on success, or \WP_Error object on failure.
+	 * @return \WP_REST_Response|\WP_Error Response object on success, or \WP_Error object on failure.
 	 */
 	public function create_item( $request ) {
 		if ( ! empty( $request['id'] ) ) {
@@ -469,7 +478,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 	/**
 	 * Ensure user has permissions to delete a subscription
 	 *
-	 * @param  WP_REST_Request $request Full details about the request.
+	 * @param  \WP_REST_Request $request Full details about the request.
 	 * @since  1.0
 	 * @return true|\WP_Error True if the request has access to delete the item, \WP_Error object otherwise.
 	 */
@@ -498,9 +507,9 @@ class SubscriptionsController extends \WP_REST_Controller {
 	/**
 	 * Delete a subscription
 	 *
-	 * @param  WP_REST_Request $request Full details about the request.
+	 * @param  \WP_REST_Request $request Full details about the request.
 	 * @since  1.0
-	 * @return WP_REST_Response|\WP_Error Response object on success, or \WP_Error object on failure.
+	 * @return \WP_REST_Response|\WP_Error Response object on success, or \WP_Error object on failure.
 	 */
 	public function delete_item( $request ) {
 		$post = get_post( $request['post_id'] );

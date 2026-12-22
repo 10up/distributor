@@ -17,23 +17,30 @@ class PullListTable extends \WP_List_Table {
 	/**
 	 * Stores all our connections
 	 *
-	 * @var array
+	 * @var array<mixed>
 	 */
 	public $connection_objects = array();
 
 	/**
 	 * Store record of synced posts
 	 *
-	 * @var array
+	 * @var array<mixed>
 	 */
 	public $sync_log = array();
 
 	/**
-	 * Save error to determine if we can show the pull table
+	 * Errors that stop the pull table from showing
 	 *
-	 * @var bool
+	 * @var string[]|null
 	 */
 	public $pull_error;
+
+	/**
+	 * Bulk actions, cached by bulk_actions()
+	 *
+	 * @var array<string, string>|null
+	 */
+	protected $_actions; // phpcs:ignore PSR2.Classes.PropertyDeclaration.Underscore -- Same name as in WP_List_Table.
 
 	/**
 	 * Initialize pull table
@@ -52,7 +59,7 @@ class PullListTable extends \WP_List_Table {
 	 * Get pull tables columns
 	 *
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function get_columns() {
 
@@ -89,7 +96,7 @@ class PullListTable extends \WP_List_Table {
 	 * Get table views
 	 *
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	protected function get_views() {
 
@@ -180,6 +187,7 @@ class PullListTable extends \WP_List_Table {
 	 * @global string $mode
 	 *
 	 * @param \WP_Post $post The current WP_Post object.
+	 * @return void
 	 */
 	public function column_date( $post ) {
 		global $mode;
@@ -263,10 +271,10 @@ class PullListTable extends \WP_List_Table {
 	/**
 	 * Output standard table columns.
 	 *
-	 * @param  array|\WP_Post $item Item to output.
-	 * @param  string         $column_name Column name.
+	 * @param  \WP_Post $item Item to output.
+	 * @param  string   $column_name Column name.
 	 *
-	 * @return string.
+	 * @return string
 	 * @since  0.8
 	 */
 	public function column_default( $item, $column_name ) {
@@ -300,7 +308,7 @@ class PullListTable extends \WP_List_Table {
 		 * Fires for each column in the pull list table.
 		 *
 		 * @param string  $column_name The name of the column to display.
-		 * @param WP_Post $item        The post/item to output in the column.
+		 * @param \WP_Post $item        The post/item to output in the column.
 		 */
 		do_action( 'dt_pull_list_table_custom_column', $column_name, $item );
 
@@ -315,6 +323,7 @@ class PullListTable extends \WP_List_Table {
 	 * @param string   $classes CSS classes.
 	 * @param string   $data Column data.
 	 * @param string   $primary Whether primary or not.
+	 * @return void
 	 */
 	protected function _column_name( $item, $classes, $data, $primary ) { // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- WP_List_Table calls this name.
 		echo '<td class="' . esc_attr( $classes ) . ' page-title">';
@@ -328,6 +337,7 @@ class PullListTable extends \WP_List_Table {
 	 *
 	 * @param  \WP_Post $item Post object.
 	 * @since  0.8
+	 * @return void
 	 */
 	public function column_name( $item ) {
 
@@ -425,13 +435,14 @@ class PullListTable extends \WP_List_Table {
 	 * Generates content for a single row of the table.
 	 *
 	 * @param \WP_Post $item The current post object.
+	 * @return void
 	 */
 	public function single_row( $item ) {
 		/**
 		 * Filters the class used on the table row on the pull list table.
 		 *
 		 * @param string  $class The class name.
-		 * @param WP_Post $item  The current post object.
+		 * @param \WP_Post $item  The current post object.
 		 *
 		 * @return string The class name.
 		 */
@@ -446,6 +457,7 @@ class PullListTable extends \WP_List_Table {
 	 * Remotely get items for display in table
 	 *
 	 * @since  0.8
+	 * @return void
 	 */
 	public function prepare_items() {
 		global $connection_now;
@@ -458,12 +470,7 @@ class PullListTable extends \WP_List_Table {
 		$hidden   = get_hidden_columns( $this->screen );
 		$sortable = array();
 
-		$data = $this->table_data();
-
 		$this->_column_headers = array( $columns, $hidden, $sortable );
-
-		/** Process bulk action */
-		$this->process_bulk_action();
 
 		$per_page     = $this->get_items_per_page( 'pull_posts_per_page', get_option( 'posts_per_page' ) );
 		$current_page = $this->get_pagenum();
@@ -601,6 +608,7 @@ class PullListTable extends \WP_List_Table {
 	 *
 	 * @since 4.3.0
 	 * @param \WP_Post $post The current WP_Post object.
+	 * @return void
 	 */
 	public function column_cb( $post ) {
 		if ( isset( $this->sync_log[ $post->ID ] ) && false !== $this->sync_log[ $post->ID ] ) {
@@ -620,7 +628,7 @@ class PullListTable extends \WP_List_Table {
 	 * Get available bulk actions
 	 *
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function get_bulk_actions() {
 		if ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
@@ -646,6 +654,7 @@ class PullListTable extends \WP_List_Table {
 	 * Adds a hook after the bulk actions dropdown above and below the list table
 	 *
 	 * @param string $which Whether above or below the table.
+	 * @return void
 	 */
 	public function extra_tablenav( $which ) {
 		/*

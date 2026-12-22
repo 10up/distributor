@@ -14,6 +14,7 @@ use Distributor\Utils;
  * Setup actions and filters
  *
  * @since 0.8
+ * @return void
  */
 function setup() {
 	add_action(
@@ -44,8 +45,8 @@ function setup() {
  * Add status column to post table to indicate a connections status
  *
  * @since  1.0
- * @param  array $columns Admin columns.
- * @return array
+ * @param  array<string, string> $columns Admin columns.
+ * @return array<mixed>
  */
 function add_status_column( $columns ) {
 	unset( $columns['date'] );
@@ -62,6 +63,7 @@ function add_status_column( $columns ) {
  * @param  string $column_name Column name.
  * @param  int    $post_id Post ID.
  * @since  1.0
+ * @return void
  */
 function output_status_column( $column_name, $post_id ) {
 	if ( 'dt_status' === $column_name ) {
@@ -97,16 +99,16 @@ function output_status_column( $column_name, $post_id ) {
 
 /**
  * Save the external connection, returning the post ID so the authorization process can continue.
+ *
+ * @return void
  */
 function ajax_begin_authorization() {
 	if ( ! check_ajax_referer( 'dt-verify-ext-conn', 'nonce', false ) ) {
 		wp_send_json_error();
-		exit;
 	}
 
 	if ( empty( $_POST['title'] ) || empty( intval( wp_unslash( $_POST['id'] ) ) ) ) {
 		wp_send_json_error();
-		exit;
 	}
 
 	$post_id = intval( wp_unslash( $_POST['id'] ) );
@@ -116,7 +118,6 @@ function ajax_begin_authorization() {
 		|| get_post_type( $post_id ) !== 'dt_ext_connection'
 	) {
 		wp_send_json_error();
-		exit;
 	}
 
 	// Create the external connection, and return the post ID.
@@ -131,7 +132,6 @@ function ajax_begin_authorization() {
 
 	if ( is_wp_error( $post ) || 0 === $post ) {
 		wp_send_json_error();
-		exit;
 	}
 
 	// Set the connection type for the newly created connection.
@@ -158,6 +158,7 @@ function set_screen_option( $status, $option, $value ) {
  * Setup list table and process actions
  *
  * @since  0.8
+ * @return void
  */
 function setup_list_table() {
 	global $connection_list_table;
@@ -198,9 +199,9 @@ function setup_list_table() {
 /**
  * Add url column to posts table
  *
- * @param  array $columns Admin columns.
+ * @param  array<string, string> $columns Admin columns.
  * @since  0.8
- * @return array
+ * @return array<mixed>
  */
 function filter_columns( $columns ) {
 	$columns['dt_external_connection_url'] = esc_html__( 'URL', 'distributor' );
@@ -215,6 +216,7 @@ function filter_columns( $columns ) {
  * @param  string $column Column name.
  * @param  int    $post_id Post ID.
  * @since  0.8
+ * @return void
  */
 function action_custom_columns( $column, $post_id ) {
 	if ( 'dt_external_connection_url' === $column ) {
@@ -232,16 +234,15 @@ function action_custom_columns( $column, $post_id ) {
  * Check push and pull connections via AJAX
  *
  * @since  0.8
+ * @return void
  */
 function ajax_verify_external_connection() {
 	if ( ! check_ajax_referer( 'dt-verify-ext-conn', 'nonce', false ) ) {
 		wp_send_json_error();
-		exit;
 	}
 
 	if ( empty( $_POST['url'] ) || empty( $_POST['type'] ) || empty( intval( wp_unslash( $_POST['endpointId'] ) ) ) ) {
 		wp_send_json_error();
-		exit;
 	}
 
 	$post_id = intval( wp_unslash( $_POST['endpointId'] ) );
@@ -250,7 +251,6 @@ function ajax_verify_external_connection() {
 	// Check current user can read the post.
 	if ( ! current_user_can( 'read_post', $post_id ) ) {
 		wp_send_json_error();
-		exit;
 	}
 
 	if ( 'dt_ext_connection' !== get_post_type( $post_id ) ) {
@@ -270,7 +270,6 @@ function ajax_verify_external_connection() {
 		&& ! current_user_can( 'edit_post', $post_id )
 	) {
 		wp_send_json_error();
-		exit;
 	}
 
 	$auth = array();
@@ -296,7 +295,6 @@ function ajax_verify_external_connection() {
 	$external_connections = $external_connection->check_connections();
 
 	wp_send_json_success( $external_connections );
-	exit;
 }
 
 /**
@@ -304,6 +302,7 @@ function ajax_verify_external_connection() {
  *
  * @param  string $hook WP hook.
  * @since  0.8
+ * @return void
  */
 function admin_enqueue_scripts( $hook ) {
 	if ( ( 'post.php' === $hook && 'dt_ext_connection' === get_post_type() ) || ( 'post-new.php' === $hook && ! empty( $_GET['post_type'] ) && 'dt_ext_connection' === $_GET['post_type'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
@@ -358,6 +357,8 @@ function admin_enqueue_scripts( $hook ) {
 
 /**
  * Get the data returned as part of the external applications passwords flow.
+ *
+ * @return array<string, string>|false
  */
 function get_wizard_return_data() {
 	$wizard_return = false;
@@ -376,8 +377,8 @@ function get_wizard_return_data() {
 /**
  * Change title text box label
  *
- * @param  string      $label Title text.
- * @param  int|WP_Post $post  Post object.
+ * @param  string       $label Title text.
+ * @param  int|\WP_Post $post  Post object.
  * @since  0.8
  * @return string
  */
@@ -394,6 +395,7 @@ function filter_enter_title_here( $label, $post = 0 ) {
  *
  * @param int $post_id Post ID.
  * @since 0.8
+ * @return void
  */
 function save_post( $post_id ) {
 	if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'edit_post', $post_id ) || 'revision' === get_post_type( $post_id ) ) {
@@ -467,6 +469,7 @@ function save_post( $post_id ) {
  * Register meta boxes
  *
  * @since 0.8
+ * @return void
  */
 function add_meta_boxes() {
 	add_meta_box( 'dt_external_connection_details', esc_html__( 'External Connection Details', 'distributor' ), __NAMESPACE__ . '\meta_box_external_connection_details', 'dt_ext_connection', 'normal', 'core' );
@@ -477,6 +480,7 @@ function add_meta_boxes() {
  *
  * @since 0.8
  * @param \WP_Post $post Post object.
+ * @return void
  */
 function meta_box_external_connection_details( $post ) {
 	wp_nonce_field( 'dt_external_connection_details_action', 'dt_external_connection_details' );
@@ -626,6 +630,7 @@ function meta_box_external_connection_details( $post ) {
  * Output pull dashboard with custom list table
  *
  * @since 0.8
+ * @return void
  */
 function dashboard() {
 	global $connection_list_table;
@@ -661,6 +666,7 @@ function dashboard() {
  * Add a screen option for posts per page
  *
  * @since  0.8
+ * @return void
  */
 function screen_option() {
 
@@ -678,6 +684,7 @@ function screen_option() {
  * Set up top menu item
  *
  * @since 0.8
+ * @return void
  */
 function add_menu_item() {
 	$hook = add_menu_page(
@@ -688,7 +695,7 @@ function add_menu_item() {
 		 *
 		 * @since 1.0.0
 		 *
-		 * @param string 'manage_options' The capability allowed to view external connections.
+		 * @param string $capability The capability allowed to view external connections.
 		 *
 		 * @return string The capability allowed to view external connections.
 		 */
@@ -705,6 +712,7 @@ function add_menu_item() {
  * Set up sub menu item to be last
  *
  * @since 0.8
+ * @return void
  */
 function add_submenu_item() {
 	global $submenu;
@@ -723,6 +731,7 @@ function add_submenu_item() {
  * Register connection post type
  *
  * @since 0.8
+ * @return void
  */
 function setup_cpt() {
 
@@ -758,7 +767,7 @@ function setup_cpt() {
 			 * @since 1.0.0
 			 * @since 2.3.2 $post_capability argument introduced.
 			 *
-			 * @param string 'manage_options' The capability allowed to manage external connections.
+			 * @param string $capability The capability allowed to manage external connections.
 			 * @param string $post_capability The post type capability the external connection capabilities applies to.
 			 *
 			 * @return string The capability allowed to manage external connections.
@@ -799,9 +808,9 @@ function setup_cpt() {
 /**
  * Filter CPT messages
  *
- * @param  array $messages Messages array.
+ * @param  array<mixed> $messages Messages array.
  * @since  0.8
- * @return array
+ * @return array<mixed>
  */
 function filter_post_updated_messages( $messages ) {
 	global $post;
@@ -835,7 +844,7 @@ function filter_post_updated_messages( $messages ) {
  *
  * @param string $site_url Remote site URL.
  *
- * @return false|string|WP_Error
+ * @return string|\WP_Error
  */
 function get_rest_url( $site_url ) {
 
@@ -863,6 +872,7 @@ function get_rest_url( $site_url ) {
  * Get the Distributor version of the remote site.
  *
  * @since  1.6.0
+ * @return void
  */
 function get_remote_distributor_info() {
 	if (
@@ -871,26 +881,22 @@ function get_remote_distributor_info() {
 		|| empty( intval( wp_unslash( $_POST['connection_id'] ) ) )
 	) {
 		wp_send_json_error();
-		exit;
 	}
 
 	$post_id = intval( wp_unslash( $_POST['connection_id'] ) );
 
 	if ( ! current_user_can( 'edit_post', $post_id ) ) {
 		wp_send_json_error();
-		exit;
 	}
 
 	if ( get_post_type( $post_id ) !== 'dt_ext_connection' ) {
 		wp_send_json_error();
-		exit;
 	}
 
 	$rest_url = get_rest_url( esc_url_raw( wp_unslash( $_POST['url'] ) ) );
 
 	if ( is_wp_error( $rest_url ) ) {
 		wp_send_json_error( $rest_url );
-		exit;
 	}
 
 	$route = $rest_url . 'wp/v2/dt_meta';
@@ -902,9 +908,7 @@ function get_remote_distributor_info() {
 
 	if ( empty( $body['version'] ) ) {
 		wp_send_json_error( array( 'rest_url' => $rest_url ) );
-		exit;
 	}
 
 	wp_send_json_success( array_merge( $body, array( 'rest_url' => $rest_url ) ) );
-	exit;
 }

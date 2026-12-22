@@ -3,6 +3,8 @@
  * Show connections template
  *
  * @package  distributor
+ *
+ * @var \WP_Post $post The post being pushed.
  */
 
 ?>
@@ -59,7 +61,7 @@
 				* Filter whether the 'As Draft' option appears in the push ui.
 				*
 				* @param bool    $as_draft   Whether the 'As Draft' option should appear.
-				* @param object  $connection The connection being used to push.
+				* @param null    $connection The connection being used to push.
 				* @param WP_Post $post       The post being pushed.
 				*
 				* @return bool Whether the 'As Draft' option should appear.

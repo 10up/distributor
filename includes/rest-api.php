@@ -16,6 +16,7 @@ use WP_Error;
  * Setup actions and filters
  *
  * @since 1.0
+ * @return void
  */
 function setup() {
 	add_action(
@@ -93,6 +94,7 @@ function filter_distributor_content( $prepared_post, $request ) {
  * @param \WP_REST_Request $request Request object.
  * @param bool             $update Update or create.
  * @since 1.0
+ * @return void
  */
 function process_distributor_attributes( $post, $request, $update ) {
 	if ( empty( $post ) || is_wp_error( $post ) ) {
@@ -156,8 +158,8 @@ function process_distributor_attributes( $post, $request, $update ) {
 	 *
 	 * @since 1.0
 	 *
-	 * @param WP_Post         $post    Inserted or updated post object.
-	 * @param WP_REST_Request $request Request object.
+	 * @param \WP_Post         $post    Inserted or updated post object.
+	 * @param \WP_REST_Request $request Request object.
 	 * @param bool            $update  True when creating a post, false when updating.
 	 */
 	do_action( 'dt_process_distributor_attributes', $post, $request, $update );
@@ -183,6 +185,8 @@ function can_receive_push( $post_type ) {
 
 /**
  * Register custom routes to handle distributor specific functionality.
+ *
+ * @return void
  */
 function register_rest_routes() {
 	register_rest_route(
@@ -212,7 +216,7 @@ function register_rest_routes() {
  *
  * @since 2.0.0 Introduced the include, order and orderby arguments.
  *
- * @return array
+ * @return array<mixed>
  */
 function get_pull_content_list_args() {
 	return array(
@@ -448,7 +452,7 @@ function get_pull_content_list_args() {
  * @since 1.9.1
  *
  * @param \WP_REST_Request $request Full details about the request.
- * @return bool Whether the current user has permission to pull content.
+ * @return bool|\WP_Error Whether the current user has permission to pull content.
  */
 function get_pull_content_permissions( $request ) {
 	/*
@@ -533,6 +537,7 @@ function prepare_distributor_content( $response, $post, $request ) {
  * is easier than modifying existing fields which other plugins may depend on.
  *
  * @since 1.0
+ * @return void
  */
 function register_endpoints() {
 	$post_types = get_post_types(
@@ -666,6 +671,8 @@ function register_endpoints() {
 
 /**
  * Return plugin meta information.
+ *
+ * @return array<string, mixed>
  */
 function distributor_meta() {
 	return array(
@@ -678,6 +685,8 @@ function distributor_meta() {
 
 /**
  * Check user permissions for available post types
+ *
+ * @return array<string, mixed>
  */
 function check_post_types_permissions() {
 	$types = Utils\distributable_post_types( 'objects' );
@@ -708,7 +717,7 @@ function check_post_types_permissions() {
  *
  * @since 2.0.0 Renamed from get_pull_content() to get_pull_content_list().
  *
- * @param \WP_Rest_Request $request API request arguments.
+ * @param \WP_REST_Request $request API request arguments.
  * @return \WP_REST_Response|\WP_Error
  */
 function get_pull_content_list( $request ) {
@@ -776,7 +785,7 @@ function get_pull_content_list( $request ) {
 	 * Enables adding extra arguments or setting defaults for a post collection request.
 	 *
 	 * @param array           $args    Array of arguments for WP_Query.
-	 * @param WP_REST_Request $request The REST API request.
+	 * @param \WP_REST_Request $request The REST API request.
 	 *
 	 * @return array The array of arguments for WP_Query.
 	 */
@@ -815,8 +824,8 @@ function get_pull_content_list( $request ) {
 
 	$response = rest_ensure_response( $formatted_posts );
 
-	$response->header( 'X-WP-Total', (int) $total_posts );
-	$response->header( 'X-WP-TotalPages', (int) $max_pages );
+	$response->header( 'X-WP-Total', (string) $total_posts );
+	$response->header( 'X-WP-TotalPages', (string) $max_pages );
 
 	return $response;
 }
@@ -826,7 +835,7 @@ function get_pull_content_list( $request ) {
  *
  * @since 2.0.0 Deprecated in favour of get_pull_content_list().
  *
- * @param array ...$args Arguments.
+ * @param \WP_REST_Request ...$args Arguments.
  * @return \WP_REST_Response|\WP_Error
  */
 function get_pull_content( ...$args ) {
@@ -881,6 +890,8 @@ function check_read_permission( $post ) {
 
 /**
  * Register push errors field so we can send errors over the REST API.
+ *
+ * @return void
  */
 function register_push_errors_field() {
 

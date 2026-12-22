@@ -14,6 +14,7 @@ use Distributor\Utils;
  * Setup actions and filters
  *
  * @since 0.8
+ * @return void
  */
 function setup() {
 	add_action(
@@ -56,7 +57,7 @@ function syndicatable() {
 	 *
 	 * Helpful for sites that want to push custom post type content to another site.
 	 *
-	 * @param array Post types that are distributable.
+	 * @param array $post_types Post types that are distributable.
 	 *
 	 * @return array Post types available for push.
 	 */
@@ -120,7 +121,7 @@ function get_connections() {
 
 				$syndicated = false;
 				if ( ! empty( $connection_map['internal'][ (int) $connection->site->blog_id ] ) ) {
-					switch_to_blog( $connection->site->blog_id );
+					switch_to_blog( $connection->site->id );
 					$syndicated = get_permalink( $connection_map['internal'][ (int) $connection->site->blog_id ]['post_id'] );
 					restore_current_blog();
 
@@ -132,7 +133,7 @@ function get_connections() {
 				$dom_connections[ 'internal' . $connection->site->blog_id ] = array(
 					'type'       => 'internal',
 					'id'         => $connection->site->blog_id,
-					'url'        => untrailingslashit( preg_replace( '#(https?:\/\/|www\.)#i', '', get_site_url( $connection->site->blog_id ) ) ),
+					'url'        => untrailingslashit( preg_replace( '#(https?:\/\/|www\.)#i', '', get_site_url( $connection->site->id ) ) ),
 					'name'       => html_entity_decode( $connection->site->blogname, ENT_QUOTES, get_bloginfo( 'charset' ) ),
 					'syndicated' => $syndicated,
 				);
@@ -238,7 +239,7 @@ function can_push_to_external_connection( $connection_id ) {
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param string 'manage_options' The capability allowed to push content.
+	 * @param string $capability The capability allowed to push content.
 	 *
 	 * @return string The capability allowed to push content.
 	 */
@@ -258,38 +259,33 @@ function can_push_to_external_connection( $connection_id ) {
  * Handle ajax pushing
  *
  * @since  0.8
+ * @return void
  */
 function ajax_push() {
 	if ( ! check_ajax_referer( 'dt-push', 'nonce', false ) ) {
 		wp_send_json_error( new \WP_Error( 'invalid-referral', __( 'Invalid Ajax referer.', 'distributor' ) ) );
-		exit;
 	}
 
 	if ( ! current_user_can( Utils\get_syndicatable_capability() ) ) {
 		wp_send_json_error( new \WP_Error( 'insufficient-permissions', __( 'You do not have permission to push this post.', 'distributor' ) ) );
-		exit;
 	}
 
 	if ( empty( $_POST['postId'] ) || ! is_numeric( $_POST['postId'] ) ) {
 		wp_send_json_error( new \WP_Error( 'no-post-id', __( 'No post ID provided.', 'distributor' ) ) );
-		exit;
 	}
 
 	if ( ! current_user_can( 'edit_post', intval( $_POST['postId'] ) ) ) {
 		wp_send_json_error( new \WP_Error( 'insufficient-permissions', __( 'You do not have permission to push this post.', 'distributor' ) ) );
-		exit;
 	}
 
 	$push_post = get_post( intval( $_POST['postId'] ) );
 
 	if ( ! in_array( $push_post->post_status, Utils\distributable_post_statuses(), true ) ) {
 		wp_send_json_error( new \WP_Error( 'invalid-post-status', __( 'This post is not in a status that can be distributed.', 'distributor' ) ) );
-		exit;
 	}
 
 	if ( empty( $_POST['connections'] ) ) {
 		wp_send_json_error( new \WP_Error( 'no-connection', __( 'No connection provided.', 'distributor' ) ) );
-		exit;
 	}
 
 	$push_post_status = 'publish';
@@ -488,8 +484,6 @@ function ajax_push() {
 			),
 		)
 	);
-
-	exit;
 }
 
 /**
@@ -497,6 +491,7 @@ function ajax_push() {
  *
  * @param  string $hook WP hook.
  * @since  0.8
+ * @return void
  */
 function enqueue_scripts( $hook ) { //phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
 	if ( ! syndicatable() ) {
@@ -521,7 +516,7 @@ function enqueue_scripts( $hook ) { //phpcs:ignore Generic.CodeAnalysis.UnusedFu
 		 *
 		 * @since 1.0.0
 		 *
-		 * @param bool false Whether front end ajax requests should use xhrFields credentials:true.
+		 * @param bool $use_xhr Whether front end ajax requests should use xhrFields credentials:true.
 		 *
 		 * @return bool Whether front end ajax requests should use xhrFields credentials:true.
 		 */
@@ -545,8 +540,8 @@ function enqueue_scripts( $hook ) { //phpcs:ignore Generic.CodeAnalysis.UnusedFu
 /**
  * Add the elements we want amp dev mode added to
  *
- * @param array $xpaths Current array of element paths.
- * @return array
+ * @param string[] $xpaths Current array of element paths.
+ * @return array<mixed>
  */
 function add_element_xpaths( $xpaths = array() ) {
 	if ( ! syndicatable() ) {
@@ -600,6 +595,7 @@ function add_dev_mode_to_assets( $tag, $handle ) {
  *
  * @param object $wp_admin_bar Admin bar object.
  * @since  0.8
+ * @return void
  */
 function menu_button( $wp_admin_bar ) {
 	if ( ! syndicatable() ) {
@@ -654,6 +650,7 @@ function get_site_url_from_rest_url( $rest_url ) {
  * Build distributor push menu dropdown HTML
  *
  * @since 0.8
+ * @return void
  */
 function menu_content() {
 	global $post;

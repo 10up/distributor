@@ -65,7 +65,7 @@ add_filter(
 /**
  * Global registry for distributor data.
  *
- * @var array
+ * @var array<mixed>
 */
 global $distributor_registered_data;
 
@@ -159,7 +159,9 @@ if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v6p0\\PucFactory' ) ) {
 			'distributor'
 		);
 
-		$distributor_update_checker->getVcsApi()->enableReleaseAssets();
+		/** @var \YahnisElsts\PluginUpdateChecker\v6p0\Vcs\GitHubApi $distributor_vcs_api */
+		$distributor_vcs_api = $distributor_update_checker->getVcsApi();
+		$distributor_vcs_api->enableReleaseAssets();
 
 		$distributor_update_checker->addResultFilter(
 			function ( $plugin_info ) {
@@ -173,6 +175,7 @@ if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v6p0\\PucFactory' ) ) {
 		add_filter(
 			'pre_set_site_transient_update_plugins',
 			function ( $transient ) use ( $distributor_update_checker ) {
+				/** @var \YahnisElsts\PluginUpdateChecker\v6p0\Plugin\Update|null $update */
 				$update = $distributor_update_checker->getUpdate();
 
 				if ( $update ) {
@@ -180,6 +183,7 @@ if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v6p0\\PucFactory' ) ) {
 					$transient->response[ $update->filename ] = $update->toWpFormat();
 				} else {
 					// No update is available.
+					/** @var \YahnisElsts\PluginUpdateChecker\v6p0\Plugin\Update|null $update */
 					$update = $distributor_update_checker->getUpdateState()->getUpdate();
 					// Adding the plugin info to the `no_update` property is required
 					// for the enable/disable auto-updates links to correctly appear in UI.
@@ -208,7 +212,7 @@ add_action(
 			 *
 			 * @since 1.0.0
 			 *
-			 * @param bool true Whether the network connection should be enabled.
+			 * @param bool $enabled Whether the network connection should be enabled.
 			 *
 			 * @return bool Whether the network connection should be enabled.
 			 */
@@ -226,6 +230,7 @@ add_action(
  * Add a deactivation modal when deactivating the plugin.
  *
  * @since 2.3.0
+ * @return void
  */
 function register_deactivation_modal() {
 	// Exit if deactivating plugin from sub site.

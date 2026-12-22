@@ -31,6 +31,7 @@ class ExternalConnectionListTable extends \WP_Posts_List_Table {
 	 * Only allow delete bulk action
 	 *
 	 * @since  0.8
+	 * @return array<string, string>
 	 */
 	public function get_bulk_actions() {
 		$actions = array(
@@ -45,6 +46,7 @@ class ExternalConnectionListTable extends \WP_Posts_List_Table {
 	 *
 	 * @param string $which Above or below nav.
 	 * @since 0.8
+	 * @return void
 	 */
 	public function extra_tablenav( $which ) { }
 
