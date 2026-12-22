@@ -1,0 +1,88 @@
+name: Build plugin zip
+
+on:
+  workflow_dispatch:
+  # Called by test.yml (E2E runs against the zip) and plugin-check.yml.
+  workflow_call:
+  # Builds the zip the PR Playground preview installs.
+  pull_request:
+    types: [ opened, synchronize, reopened ]
+  push:
+    branches: [ trunk ]
+
+# Cancels all previous workflow runs for pull requests that have not completed.
+# github.workflow is the caller's name when this runs through workflow_call, so the
+# group never matches the caller's own group, or a standalone run of this workflow.
+concurrency:
+  group: build-plugin-zip-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: true
+
+# Disable permissions for all available scopes by default.
+# Any needed permissions should be configured at the job level.
+permissions: {}
+
+jobs:
+  build:
+    name: Build plugin zip
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Not 10up/action-wordpress-plugin-build-zip, as in our other plugins: it starts from the
+      # plugin's WordPress.org SVN repository, and this plugin isn't on WordPress.org.
+      # build-stable.yml builds the release the same way.
+      # The plugin's minimum PHP, so Composer installs what the plugin can run.
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.2'
+          coverage: none
+          tools: composer:v2, wp # makepot runs WP-CLI.
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+        with:
+          composer-options: '--no-dev'
+
+      - name: Build the plugin
+        run: |
+          npm run build
+          npm run makepot
+          npm run archive
+
+      # GitHub zips the files. test.yml and plugin-check.yml download this artifact.
+      - name: Upload plugin zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.event.repository.name }}
+          path: release/distributor
+          if-no-files-found: error
+          retention-days: 5
+
+      # Playground installs a real zip with the plugin folder inside.
+      # Only the standalone PR run uploads the preview zip: pr-playground-preview.yml
+      # listens to this workflow by name, not to the copies test.yml and plugin-check.yml call.
+      - name: Upload zip for the Playground preview
+        if: github.event_name == 'pull_request' && github.workflow == 'Build plugin zip'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ github.event.repository.name }}-zip-pr${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
+          path: distributor.zip
+          if-no-files-found: error
+          retention-days: 7

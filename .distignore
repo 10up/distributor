@@ -1,0 +1,40 @@
+# Directories
+/.git
+/.github
+/.wordpress-org
+/artifacts
+/assets/css
+/assets/js
+/bin
+/docs-built
+/node_modules
+/release
+/tests
+/wp-hooks-docs
+
+# The plugin loads the update checker directly. Nothing else in vendor/ ships.
++ /vendor/yahnis-elsts
+/vendor/*
+
+# Files
+.*
+/CLAUDE.md
+/CLAUDE.local.md
+/CODE_OF_CONDUCT.md
+/composer.lock
+/CONTRIBUTING.md
+/CREDITS.md
+/distributor.zip
+/Dockunit.json
+/eslint.config.js
+/eslint.config.mjs
+/LICENSE.md
+/package-lock.json
+/package.json
+/phpcs.xml
+/phpcs.xml.dist
+/phpstan.neon.dist
+/phpunit.xml.dist
+/webpack.config.js
+/wp-hooks-doc.json
+/wpdotcom-authorization.md

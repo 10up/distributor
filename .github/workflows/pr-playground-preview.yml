@@ -1,0 +1,150 @@
+name: PR Playground Preview
+
+# Use workflow_run for privileged operations.
+# Runs with write permissions and access to secrets.
+# Operates on artifacts from the unprivileged build workflow.
+# workflow_run only runs this file from the default branch, so a PR can't change it.
+on:
+  workflow_run:
+    workflows: [ 'Build plugin zip' ]
+    types:
+      - completed
+
+# Disable permissions for all available scopes by default.
+# Any needed permissions should be configured at the job level.
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  # Adds a button to the pull request description that opens the PR's zip in WordPress Playground.
+  playground-details:
+    name: Add the Playground preview to the pull request
+    runs-on: ubuntu-latest
+    # Only run if the build workflow succeeded and was triggered by a pull_request.
+    if: >
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
+    outputs:
+      artifact-url: ${{ steps.expose.outputs.artifact-url }}
+      artifact-name: ${{ steps.expose.outputs.artifact-name }}
+    permissions:
+      contents: write
+      pull-requests: write
+    timeout-minutes: 10
+    env:
+      # The plugin's slug, as the blueprint's installPlugin step names it.
+      PLUGIN_SLUG: distributor
+
+    steps:
+      - name: Resolve trusted PR metadata
+        id: pr-metadata
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            // The build runs untrusted PR code; the run's head SHA is the
+            // only trusted value.
+            const trustedSha = context.payload.workflow_run.head_sha;
+
+            // Resolve the PR from the trusted head SHA, not the PR number in
+            // the artifact name.
+            const pulls = await github.paginate(github.rest.pulls.list, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const pr = pulls.find(p => p.head.sha === trustedSha);
+            if (!pr) {
+              throw new Error(`Could not resolve an open pull request for head SHA ${trustedSha}`);
+            }
+
+            // Match the artifact by the name the trusted build derives, not by
+            // prefix.
+            const expectedName = `${context.repo.repo}-zip-pr${pr.number}-${trustedSha}`;
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.payload.workflow_run.id,
+            });
+            const artifact = artifacts.find(a => a.name === expectedName);
+            if (!artifact) {
+              throw new Error(`Could not find plugin artifact named ${expectedName}`);
+            }
+
+            core.setOutput('pr-number', String(pr.number));
+            core.setOutput('commit-sha', trustedSha);
+            core.setOutput('artifact-name', artifact.name);
+
+      - name: Expose built artifact
+        id: expose
+        uses: WordPress/action-wp-playground-pr-preview/.github/actions/expose-artifact-on-public-url@1b15093d61b5e98cdfeb31466f34ade495762cd7 # v4.0.0
+        with:
+          artifact-name: ${{ steps.pr-metadata.outputs.artifact-name }}
+          artifact-filename: ${{ github.event.repository.name }}.zip
+          pr-number: ${{ steps.pr-metadata.outputs.pr-number }}
+          commit-sha: ${{ steps.pr-metadata.outputs.commit-sha }}
+          artifact-source-run-id: ${{ github.event.workflow_run.id }}
+          artifacts-to-keep: '2'
+
+      # Trusted copy of the Live Preview blueprint from the default branch,
+      # never the PR's own files.
+      - name: Checkout Live Preview blueprint
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .wordpress-org/blueprints
+          sparse-checkout-cone-mode: false
+
+      # Reuses the Live Preview blueprint, swapping the step that installs this
+      # plugin for one that installs the PR's zip.
+      - name: Generate Playground blueprint JSON
+        id: blueprint
+        run: |
+          node - <<'NODE' >> "$GITHUB_OUTPUT"
+          const fs = require('fs');
+
+          const url = process.env.ARTIFACT_URL;
+          if (!url) {
+            throw new Error('ARTIFACT_URL is required');
+          }
+
+          const blueprint = JSON.parse(
+            fs.readFileSync('.wordpress-org/blueprints/blueprint.json', 'utf8')
+          );
+          const slug = process.env.PLUGIN_SLUG.toLowerCase();
+          const repoUrl = `github.com/${process.env.GITHUB_REPOSITORY}`.toLowerCase();
+          const isThisPlugin = (data = {}) =>
+            (data.slug || '').toLowerCase() === slug ||
+            (data.url || '').toLowerCase().includes(repoUrl);
+
+          let replaced = 0;
+          blueprint.steps = (blueprint.steps || []).map((step) => {
+            if (step.step === 'installPlugin' && isThisPlugin(step.pluginData)) {
+              replaced++;
+              return {
+                ...step,
+                pluginData: { resource: 'url', url },
+              };
+            }
+            return step;
+          });
+          if (replaced === 0) {
+            throw new Error(`No installPlugin step for ${process.env.PLUGIN_SLUG} in the blueprint`);
+          }
+          delete blueprint.$schema;
+
+          console.log(`blueprint=${JSON.stringify(blueprint)}`);
+          NODE
+        env:
+          ARTIFACT_URL: ${{ steps.expose.outputs.artifact-url }}
+
+      - name: Post Playground preview button
+        uses: WordPress/action-wp-playground-pr-preview@1b15093d61b5e98cdfeb31466f34ade495762cd7 # v4.0.0
+        with:
+          mode: append-to-description
+          blueprint: ${{ steps.blueprint.outputs.blueprint }}
+          pr-number: ${{ steps.pr-metadata.outputs.pr-number }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}

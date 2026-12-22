@@ -48,9 +48,8 @@
 		"lint:pkg-json": "wp-scripts lint-pkg-json",
 		"makepot": "./bin/generate-pot-with-wpcli.sh",
 		"packages-update": "wp-scripts packages-update",
-		"plugin-zip": "wp-scripts plugin-zip",
 		"start": "wp-scripts start",
-		"release": "wp-scripts build; npm run makepot; wp-scripts build --config ./webpack.config.release.js",
+		"archive": "rm -rf release distributor.zip && mkdir -p release/distributor && rsync -ac --exclude-from=.distignore ./ release/distributor/ && cd release && zip -qr ../distributor.zip distributor",
 		"env": "wp-env",
 		"env:start": "wp-env start",
 		"env:stop": "wp-env stop",
@@ -60,20 +59,5 @@
 		"test:php": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/distributor vendor/bin/phpunit -c phpunit.xml.dist",
 		"test:e2e": "wp-scripts test-playwright --wp-env-config=.wp-env.test.json --config tests/e2e/playwright.config.ts",
 		"test:e2e:debug": "wp-scripts test-playwright --wp-env-config=.wp-env.test.json --config tests/e2e/playwright.config.ts --ui"
-	},
-	"files": [
-		"readme.txt",
-		"README.md",
-		"CHANGELOG.md",
-		"composer.json",
-		"distributor.php",
-		".github/workflows/*",
-		".gitattributes",
-		"assets/img/*",
-		"dist/**/*",
-		"includes/**/*",
-		"lang/**/*",
-		"templates/**/*",
-		"vendor/yahnis-elsts/plugin-update-checker/**/*"
-	]
+	}
 }
