@@ -4,6 +4,7 @@
  *
  * @package  distributor
  */
+
 // phpcs:disable WordPressVIPMinimum.Security.Mustache.OutputNotation -- the browser fills in these templates.
 ?>
 

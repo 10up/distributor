@@ -144,26 +144,25 @@ if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v6p0\\PucFactory' ) ) {
 	/**
 	 * Enable updates if we have a valid license
 	 */
-	$valid_license = false;
+	$distributor_valid_license = false;
 
 	if ( ! DT_IS_NETWORK ) {
-		$valid_license = \Distributor\Utils\get_settings()['valid_license'];
+		$distributor_valid_license = \Distributor\Utils\get_settings()['valid_license'];
 	} else {
-		$valid_license = \Distributor\Utils\get_network_settings()['valid_license'];
+		$distributor_valid_license = \Distributor\Utils\get_network_settings()['valid_license'];
 	}
 
-	if ( $valid_license ) {
-		// @codingStandardsIgnoreStart
-		$updateChecker = PucFactory::buildUpdateChecker(
+	if ( $distributor_valid_license ) {
+		$distributor_update_checker = PucFactory::buildUpdateChecker(
 			'https://github.com/10up/distributor/',
 			DT_PLUGIN_FULL_FILE,
 			'distributor'
 		);
 
-		$updateChecker->getVcsApi()->enableReleaseAssets();
+		$distributor_update_checker->getVcsApi()->enableReleaseAssets();
 
-		$updateChecker->addResultFilter(
-			function( $plugin_info, $http_response = null ) {
+		$distributor_update_checker->addResultFilter(
+			function ( $plugin_info ) {
 				$plugin_info->icons = array(
 					'svg' => plugins_url( '/assets/img/icon.svg', __DIR__ ),
 				);
@@ -173,15 +172,15 @@ if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v6p0\\PucFactory' ) ) {
 
 		add_filter(
 			'pre_set_site_transient_update_plugins',
-			function( $transient ) use ( $updateChecker ) {
-				$update = $updateChecker->getUpdate();
+			function ( $transient ) use ( $distributor_update_checker ) {
+				$update = $distributor_update_checker->getUpdate();
 
 				if ( $update ) {
 					// Update is available.
 					$transient->response[ $update->filename ] = $update->toWpFormat();
 				} else {
 					// No update is available.
-					$update = $updateChecker->getUpdateState()->getUpdate();
+					$update = $distributor_update_checker->getUpdateState()->getUpdate();
 					// Adding the plugin info to the `no_update` property is required
 					// for the enable/disable auto-updates links to correctly appear in UI.
 					if ( $update ) {
@@ -192,7 +191,6 @@ if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v6p0\\PucFactory' ) ) {
 				return $transient;
 			}
 		);
-		// @codingStandardsIgnoreEnd
 	}
 }
 

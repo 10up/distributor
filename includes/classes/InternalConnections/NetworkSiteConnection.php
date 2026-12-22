@@ -75,7 +75,7 @@ class NetworkSiteConnection extends Connection {
 	 *
 	 * @param  int|WP_Post $post Post or Post ID to push. Required.
 	 * @param  array       $args {
-	 *     Optional. Array of push arguments
+	 *     Optional. Array of push arguments.
 	 *
 	 *     @type int    $remote_post_id Post ID on remote site. If not provided,
 	 *                                  a new post will be created.
@@ -139,7 +139,7 @@ class NetworkSiteConnection extends Connection {
 		$post_meta = $dt_post_args['meta'] ?? array();
 
 		add_filter( 'wp_insert_post_data', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'maybe_set_modified_date' ), 10, 2 );
-		// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php
+		// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php.
 		$new_post_args = Utils\post_args_allow_list( apply_filters( 'dt_push_post_args', $dt_post_args, $post, $args, $this ) );
 		if ( $update ) {
 			$new_post_id = wp_update_post( wp_slash( $new_post_args ), true );
@@ -302,7 +302,7 @@ class NetworkSiteConnection extends Connection {
 					$distributed = maybe_unserialize( $distributed );
 
 					if ( 'internal' === $connection_type && array_key_exists( $current_blog_id, $distributed ) ) {
-						$dt_pull_messages['duplicated'] = 1;
+						$dt_pull_messages['duplicated'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 						continue 2;
 					}
 				}
@@ -323,7 +323,7 @@ class NetworkSiteConnection extends Connection {
 
 			add_filter( 'wp_insert_post_data', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'maybe_set_modified_date' ), 10, 2 );
 
-			// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php
+			// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php.
 			$new_post_args = Utils\post_args_allow_list( apply_filters( 'dt_pull_post_args', $post_array, $item_array['remote_post_id'], $post, $this ) );
 			if ( $update ) {
 				$new_post_id = wp_update_post( wp_slash( $new_post_args ) );
@@ -456,7 +456,7 @@ class NetworkSiteConnection extends Connection {
 	 * This let's us grab all the IDs of posts we've PULLED from a given site
 	 *
 	 * @param array   $item_id_mappings Mapping to log; key = origin post ID, value = new post ID.
-	 * @param int     $blog_id Blog ID
+	 * @param int     $blog_id Blog ID.
 	 * @param boolean $overwrite Whether to overwrite the sync log for this site. Default false.
 	 * @since 0.8
 	 */
@@ -487,7 +487,7 @@ class NetworkSiteConnection extends Connection {
 	/**
 	 * Return the sync log for a specific site
 	 *
-	 * @param int $blog_id Blog ID
+	 * @param int $blog_id Blog ID.
 	 * @return array
 	 */
 	public function get_sync_log( $blog_id = 0 ) {
@@ -580,10 +580,10 @@ class NetworkSiteConnection extends Connection {
 			if ( isset( $args['post__in'] ) ) {
 				if ( empty( $args['post__in'] ) ) {
 
-					// If post__in is empty, we can just stop right here
+					// If post__in is empty, we can just stop right here.
 					restore_current_blog();
 
-					// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php
+					// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php.
 					return apply_filters(
 						'dt_remote_get',
 						array(
@@ -628,7 +628,7 @@ class NetworkSiteConnection extends Connection {
 				$query_args['order'] = $args['order'];
 			}
 
-			// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php
+			// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php.
 			$posts_query = new \WP_Query( apply_filters( 'dt_remote_get_query_args', $query_args, $args, $this ) );
 
 			$posts = $posts_query->posts;
@@ -733,7 +733,7 @@ class NetworkSiteConnection extends Connection {
 	public static function separate_syndicated_on_delete( $post_id ) {
 		$connection_map = get_post_meta( $post_id, 'dt_connection_map', true );
 
-		// If no connections do nothing
+		// If no connections do nothing.
 		if ( empty( $connection_map ) || empty( $connection_map['internal'] ) ) {
 			return;
 		}
@@ -769,7 +769,7 @@ class NetworkSiteConnection extends Connection {
 	public static function connect_syndicated_on_untrash( $post_id ) {
 		$connection_map = get_post_meta( $post_id, 'dt_connection_map', true );
 
-		// If no connections do nothing
+		// If no connections do nothing.
 		if ( empty( $connection_map ) || empty( $connection_map['internal'] ) ) {
 			return;
 		}
@@ -808,11 +808,11 @@ class NetworkSiteConnection extends Connection {
 		}
 
 		foreach ( $connection_map['internal'] as $blog_id => $syndicated_post ) {
-			// Make sure this site is still available
+			// Make sure this site is still available.
 			$site = get_site( (int) $blog_id );
 			if ( null === $site ) {
 
-				// If the site isn't available anymore, remove this item from the connection map
+				// If the site isn't available anymore, remove this item from the connection map.
 				if ( ! empty( $connection_map['internal'][ (int) $blog_id ] ) ) {
 					unset( $connection_map['internal'][ (int) $blog_id ] );
 
@@ -840,7 +840,7 @@ class NetworkSiteConnection extends Connection {
 	 * Maybe set post modified date
 	 * On wp_insert_post, modified date is overridden by post date
 	 *
-	 * https://core.trac.wordpress.org/browser/tags/4.7.2/src/wp-includes/post.php#L3151
+	 * See https://core.trac.wordpress.org/browser/tags/4.7.2/src/wp-includes/post.php#L3151
 	 *
 	 * @param array $data Post data.
 	 * @param array $postarr Post args.
@@ -910,9 +910,9 @@ class NetworkSiteConnection extends Connection {
 	/**
 	 * Build the available sites a specific user is authorized to use.
 	 *
-	 * @param int|bool $user_id Current user ID
-	 * @param string   $context The context of the authorization. Either push or pull
-	 * @param bool     $force   Force a cache clear. Default false
+	 * @param int|bool $user_id Current user ID.
+	 * @param string   $context The context of the authorization. Either push or pull.
+	 * @param bool     $force   Force a cache clear. Default false.
 	 *
 	 * @return array
 	 */
@@ -1115,7 +1115,7 @@ class NetworkSiteConnection extends Connection {
 	 * @since  1.0
 	 * @deprecated 2.0.0 Use Distributor\Hooks\wpseo_canonical instead.
 	 *
-	 * @param string $canonical_url The Yoast WPSEO deduced canonical URL
+	 * @param string $canonical_url The Yoast WPSEO deduced canonical URL.
 	 * @return string $canonical_url The updated distributor friendly URL
 	 */
 	public static function wpseo_canonical_url( $canonical_url ) {
@@ -1133,7 +1133,7 @@ class NetworkSiteConnection extends Connection {
 	 *
 	 * @deprecated 2.0.0 Use Distributor\Hooks\wpseo_opengraph_url instead.
 	 *
-	 * @param string $og_url The Yoast WPSEO deduced OG URL which is a result of wpseo_canonical_url
+	 * @param string $og_url The Yoast WPSEO deduced OG URL which is a result of wpseo_canonical_url.
 	 * @return string $og_url The updated distributor friendly URL
 	 */
 	public static function wpseo_opengraph_url( $og_url ) {

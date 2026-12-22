@@ -27,7 +27,7 @@ function distributor_is_unlinked( $post_id = null ) {
 /**
  * Get original post link as a string.
  *
- * @param  int $post_id Leave null to use current post
+ * @param  int $post_id Leave null to use current post.
  * @since  1.0
  * @return string|bool
  */
@@ -71,7 +71,7 @@ function distributor_the_original_post_link( $post_id = null ) {
 /**
  * Get original site name
  *
- * @param  int $post_id Leave null to use current post
+ * @param  int $post_id Leave null to use current post.
  * @since  1.0
  * @return string|bool
  */
@@ -113,7 +113,7 @@ function distributor_the_original_site_name( $post_id = null ) {
 /**
  * Get original site link
  *
- * @param  int $post_id Leave null to use current post
+ * @param  int $post_id Leave null to use current post.
  * @since  1.0
  * @return string|bool
  */
@@ -184,7 +184,7 @@ function distributor_get_original_site_link( $post_id = null ) {
 /**
  * See docblock for distributor_get_original_site_link
  *
- * @param  int $post_id Post ID
+ * @param  int $post_id Post ID.
  * @since 1.0
  */
 function distributor_the_original_site_link( $post_id = null ) {

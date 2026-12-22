@@ -652,7 +652,7 @@ function register_endpoints() {
 		)
 	);
 
-	// Register a distributor meta endpoint
+	// Register a distributor meta endpoint.
 	register_rest_route(
 		'wp/v2',
 		'/dt_meta',
@@ -708,7 +708,7 @@ function check_post_types_permissions() {
  *
  * @since 2.0.0 Renamed from get_pull_content() to get_pull_content_list().
  *
- * @param \WP_Rest_Request $request API request arguments
+ * @param \WP_Rest_Request $request API request arguments.
  * @return \WP_REST_Response|\WP_Error
  */
 function get_pull_content_list( $request ) {

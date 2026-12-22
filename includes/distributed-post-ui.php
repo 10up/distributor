@@ -35,11 +35,11 @@ function add_help_tab() {
 		return;
 	}
 
-	if ( empty( $_GET['post'] ) ) { // @codingStandardsIgnoreLine Nonce validation not necessary here.
+	if ( empty( $_GET['post'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		return;
 	}
 
-	$post_id = intval( $_GET['post'] ); // @codingStandardsIgnoreLine Nonce not necessary, simply type-casting data here from the admin.
+	$post_id = intval( $_GET['post'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 
 	$connection_map = get_post_meta( $post_id, 'dt_connection_map', true );
 
@@ -51,7 +51,7 @@ function add_help_tab() {
 
 	$post_type_object = get_post_type_object( get_post_type( $post_id ) );
 
-	// Add my_help_tab if current screen is My Admin Page
+	// Add my_help_tab if current screen is My Admin Page.
 	$screen->add_help_tab(
 		array(
 			'id'      => 'distributer',

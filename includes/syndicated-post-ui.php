@@ -55,7 +55,7 @@ function setup_columns() {
  * Add Distributor column to post table to indicate a posts link status
  *
  * @since  1.0
- * @param  array $columns Array of columns
+ * @param  array $columns Array of columns.
  * @return array
  */
 function add_distributor_column( $columns ) {
@@ -70,8 +70,8 @@ function add_distributor_column( $columns ) {
 /**
  * Output Distributor post table column. Tell users if a post is linked.
  *
- * @param  string $column_name Column name
- * @param  int    $post_id Post ID
+ * @param  string $column_name Column name.
+ * @param  int    $post_id Post ID.
  * @since  1.0
  */
 function output_distributor_column( $column_name, $post_id ) {
@@ -102,8 +102,8 @@ function output_distributor_column( $column_name, $post_id ) {
 /**
  * Remove quick edit for linked posts
  *
- * @param  array    $actions Array of current actions
- * @param  \WP_Post $post Post object
+ * @param  array    $actions Array of current actions.
+ * @param  \WP_Post $post Post object.
  *
  * @since  0.8
  * @return array
@@ -137,7 +137,7 @@ function remove_quick_edit( $actions, $post ) {
 /**
  * Add linked class to body
  *
- * @param  string $classes CSS classes string
+ * @param  string $classes CSS classes string.
  * @since  0.8
  * @return string
  */
@@ -145,13 +145,13 @@ function add_linked_class( $classes ) {
 	global $post, $pagenow;
 
 	if (
-		'post.php' !== $pagenow && 'post-new.php' !== $pagenow
-		|| empty( $_GET['post'] ) // @codingStandardsIgnoreLine No nonce needed.
+		( 'post.php' !== $pagenow && 'post-new.php' !== $pagenow )
+		|| empty( $_GET['post'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 	) {
 		return $classes;
 	}
 
-	$current_post_id    = intval( $_GET['post'] ); // @codingStandardsIgnoreLine No nonce needed.
+	$current_post_id    = intval( $_GET['post'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 	$original_blog_id   = get_post_meta( $current_post_id, 'dt_original_blog_id', true );
 	$original_source_id = get_post_meta( $current_post_id, 'dt_original_source_id', true );
 	$original_post_id   = get_post_meta( $current_post_id, 'dt_original_post_id', true );
@@ -173,7 +173,7 @@ function add_linked_class( $classes ) {
 /**
  * Output syndicated on date
  *
- * @param  \WP_Post $post Post object
+ * @param  \WP_Post $post Post object.
  * @since  0.8
  */
 function syndication_date( $post ) {
@@ -237,7 +237,7 @@ function add_revisions_meta_box() {
 /**
  * New revisions meta box
  *
- * @param  int $post_id Post ID
+ * @param  int $post_id Post ID.
  * @since  1.2
  */
 function new_revisions_meta_box( $post_id ) {
@@ -255,9 +255,9 @@ function new_revisions_meta_box( $post_id ) {
 /**
  * Remove old revisions meta box
  *
- * @param  string   $post_type Post type
- * @param  string   $context Meta box context
- * @param  \WP_Post $post Post object
+ * @param  string   $post_type Post type.
+ * @param  string   $context Meta box context.
+ * @param  \WP_Post $post Post object.
  *
  * @since  1.0
  */
@@ -293,7 +293,7 @@ function replace_revisions_meta_box( $post_type, $context, $post ) {
  * @since  0.8
  */
 function unlink() {
-	if ( empty( $_GET['action'] ) || 'unlink' !== $_GET['action'] || empty( $_GET['post'] ) ) { // @codingStandardsIgnoreLine Nonce isn't needed here.
+	if ( empty( $_GET['action'] ) || 'unlink' !== $_GET['action'] || empty( $_GET['post'] ) ) {
 		return;
 	}
 
@@ -363,7 +363,7 @@ function original_links_to_post( $post_id ) {
  * @since  0.8
  */
 function link() {
-	if ( empty( $_GET['action'] ) || 'link' !== $_GET['action'] || empty( $_GET['post'] ) ) { // @codingStandardsIgnoreLine Nonce isn't needed here.
+	if ( empty( $_GET['action'] ) || 'link' !== $_GET['action'] || empty( $_GET['post'] ) ) {
 		return;
 	}
 

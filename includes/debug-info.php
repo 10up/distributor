@@ -217,7 +217,7 @@ function get_formatted_external_connections() {
 			 * @param int $max_connections The maximum number of external connections to load.
 			 * @return int The maximum number of external connections to load.
 			 */
-			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // @codingStandardsIgnoreLine This high pagination limit is purposeful
+			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // This high pagination limit is purposeful.
 		)
 	);
 

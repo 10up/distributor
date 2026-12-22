@@ -42,7 +42,7 @@ abstract class Authentication {
 	 * Format request args for a GET request so auth occurs
 	 *
 	 * @param  array $args Arguments to format.
-	 * @param  array $context optional array of information about the request
+	 * @param  array $context Optional. Information about the request.
 	 * @since  0.8
 	 * @return array
 	 */
@@ -70,7 +70,7 @@ abstract class Authentication {
 	 * Format request args for a POST request so auth occurs
 	 *
 	 * @param  array $args Arguments to format.
-	 * @param  array $context optional array of information about the request
+	 * @param  array $context Optional. Information about the request.
 	 * @since  0.8
 	 * @return array
 	 */
@@ -124,7 +124,7 @@ abstract class Authentication {
 	 */
 	public static function log_authentication_error( $error_message ) {
 
-		// Store the message for output at the top of the authorization form
+		// Store the message for output at the top of the authorization form.
 		self::$error_message = $error_message;
 		add_action(
 			'auth_admin_notices',
@@ -142,7 +142,7 @@ abstract class Authentication {
 		);
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 			$time = gmdate( '[d/M/Y:H:i:s]' );
-			// @codingStandardsIgnoreLine - error_log is only used when WP_DEBUG is true.
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Only used when WP_DEBUG is true.
 			error_log( $time . ': ' . $error_message );
 		}
 	}

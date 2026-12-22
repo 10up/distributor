@@ -941,7 +941,7 @@ class DistributorPost {
 	protected function parse_media_blocks() {
 		$found = false;
 
-		// Note: changes to the cache key or group should be reflected in `includes/settings.php`
+		// Note: changes to the cache key or group should be reflected in `includes/settings.php`.
 		$cache_key   = "dt_media::{$this->post->ID}";
 		$cache_group = 'dt::post';
 		$media       = wp_cache_get( $cache_key, $cache_group, false, $found );
@@ -1090,7 +1090,7 @@ class DistributorPost {
 	 * @todo check if `distributor_raw_content` should be included here too.
 	 *
 	 * @param  array $args {
-	 *     Optional. Array of push arguments
+	 *     Optional. Array of push arguments.
 	 *
 	 *     @type int    $remote_post_id Post ID on remote site. If not provided,
 	 *                                  a new post will be created.
@@ -1184,7 +1184,7 @@ class DistributorPost {
 	 * @since 2.0.0
 	 *
 	 * @param mixed $args {
-	 *     Optional. Array of push arguments
+	 *     Optional. Array of push arguments.
 	 *     @see ::to_insert() for arguments.
 	 * }
 	 * @return array Post data formatted for the pull screen.

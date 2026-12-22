@@ -167,7 +167,8 @@ abstract class ExternalConnection extends Connection {
 
 		$connection_class = $connections[ $type ];
 
-		$auth_handler = new $connection_class::$auth_handler_class( $auth );
+		$auth_handler_class = $connection_class::$auth_handler_class;
+		$auth_handler       = new $auth_handler_class( $auth );
 
 		return new $connection_class( $name, $url, $external_connection_id, $auth_handler );
 	}

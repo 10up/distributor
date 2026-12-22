@@ -167,7 +167,7 @@ function schedule_post_for_auto_distribution( $post = 0, $user_id = 0 ) {
 	}
 
 	if ( get_post_meta( $post->ID, 'dt_original_post_url', true ) ) {
-		// Avoid re-distributing posts that are themselves distributed
+		// Avoid re-distributing posts that are themselves distributed.
 		return;
 	}
 
@@ -239,7 +239,7 @@ function distribute_post( $post_id = 0, $user_id = 0, $connection_id = 0, $conne
 		return;
 	}
 
-	// Make sure we have a proper user set up
+	// Make sure we have a proper user set up.
 	if ( ! $user_id ) {
 		$user_id = get_current_user_id();
 	}
@@ -250,7 +250,7 @@ function distribute_post( $post_id = 0, $user_id = 0, $connection_id = 0, $conne
 	} elseif ( 'internal' === $connection_type ) {
 		$connection = new \Distributor\InternalConnections\NetworkSiteConnection( get_site( $connection_id ) );
 	} else {
-		return; // Invalid connection type
+		return; // Invalid connection type.
 	}
 
 	$post_id        = $post->ID;
@@ -269,13 +269,13 @@ function distribute_post( $post_id = 0, $user_id = 0, $connection_id = 0, $conne
 	);
 	$remote_post = $connection->push( $post_id, $args );
 	if ( ! is_wp_error( $remote_post ) && ! empty( $remote_post['id'] ) ) {
-		// Store the connection mapping
+		// Store the connection mapping.
 		$connection_map[ $connection_type ][ $connection_id ] = array(
 			'post_id' => (int) $remote_post['id'],
 			'time'    => time(),
 		);
 
-		// Update the post meta with the new connection map
+		// Update the post meta with the new connection map.
 		update_post_meta( intval( $post_id ), 'dt_connection_map', $connection_map );
 	}
 }
@@ -319,19 +319,19 @@ function get_external_connections( $post_id = 0, $user_id = 0 ) {
 			 * @param int $max_connections The maximum number of external connections to load.
 			 * @return int The maximum number of external connections to load.
 			 */
-			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // @codingStandardsIgnoreLine This high pagination limit is purposeful
+			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // This high pagination limit is purposeful.
 		)
 	);
 	// Prime posts and post meta caches. No terms for external connections.
 	_prime_post_caches( $connections->posts, false, true );
 
-	// Get our current connection mapping
+	// Get our current connection mapping.
 	$connection_map = (array) get_post_meta( $post_id, 'dt_connection_map', true );
 	if ( empty( $connection_map['external'] ) ) {
 		$connection_map['external'] = array();
 	}
 
-	// Make sure we have a proper user set up
+	// Make sure we have a proper user set up.
 	if ( ! $user_id ) {
 		$user_id = get_current_user_id();
 	}
@@ -351,22 +351,22 @@ function get_external_connections( $post_id = 0, $user_id = 0 ) {
 			$allowed_roles = array( 'administrator', 'editor' );
 		}
 
-		// Make sure we have a proper connection status
+		// Make sure we have a proper connection status.
 		if ( empty( $connection_status ) || empty( $connection_status['can_get'] ) ) {
 			continue;
 		}
 
-		// Make sure we have no connection errors
+		// Make sure we have no connection errors.
 		if ( ! empty( $connection_status['errors'] ) && ! empty( $connection_status['errors']['no_distributor'] ) ) {
 			continue;
 		}
 
-		// Make sure this post type is supported
+		// Make sure this post type is supported.
 		if ( ! in_array( get_post_type( $post_id ), $connection_status['can_post'], true ) ) {
 			continue;
 		}
 
-		// If not admin lets make sure the current user can push to this connection
+		// If not admin lets make sure the current user can push to this connection.
 		if ( ! current_user_can( apply_filters( 'dt_push_capabilities', 'manage_options' ) ) ) {
 			$current_user_roles = (array) wp_get_current_user()->roles;
 
@@ -405,13 +405,13 @@ function get_internal_connections( $post_id = 0, $user_id = 0 ) {
 		return $connection_objects;
 	}
 
-	// Get our current connection mapping
+	// Get our current connection mapping.
 	$connection_map = (array) get_post_meta( $post_id, 'dt_connection_map', true );
 	if ( empty( $connection_map['internal'] ) ) {
 		$connection_map['internal'] = array();
 	}
 
-	// Make sure we have a proper user set up
+	// Make sure we have a proper user set up.
 	if ( ! $user_id ) {
 		$user_id = get_current_user_id();
 	}
@@ -433,7 +433,7 @@ function get_internal_connections( $post_id = 0, $user_id = 0 ) {
 			restore_current_blog();
 
 			if ( empty( $syndicated ) ) {
-				$syndicated = true; // In case it was deleted
+				$syndicated = true; // In case it was deleted.
 			}
 		}
 

@@ -180,7 +180,7 @@ class RegisteredDataHandler {
 	 */
 	public function process_registered_data( $post_data, $is_rest = false ) {
 		$unprocessed_post_data = $post_data;
-		// Filter is documented in includes/classes/DistributorPost.php
+		// Filter is documented in includes/classes/DistributorPost.php.
 		if ( ! apply_filters( 'dt_process_extra_data', true, $post_data ) ) {
 			return $post_data;
 		}
@@ -640,7 +640,7 @@ class RegisteredDataHandler {
 				// Remove the filter.
 				remove_filter( 'dt_process_extra_data', $prevent_processing, 9999 );
 			}
-		} catch ( \Exception $e ) {
+		} catch ( \Exception $e ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- The main post is still pushed when a related post fails.
 			// Ignore.
 		}
 		$post_data['distributor_extra_data'] = $extra_data;

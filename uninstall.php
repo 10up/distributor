@@ -6,7 +6,7 @@
  * @since   2.3.0
  */
 
- // phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	die;
@@ -23,7 +23,7 @@ if ( defined( 'DT_REMOVE_ALL_DATA' ) && true === DT_REMOVE_ALL_DATA ) {
 	/**
 	 * Function to delete all relevant data from the site.
 	 */
-	function dt_delete_data() {
+	function distributor_delete_data() {
 		global $wpdb;
 
 		// Delete post meta and posts of type 'dt_subscription'.
@@ -57,13 +57,13 @@ if ( defined( 'DT_REMOVE_ALL_DATA' ) && true === DT_REMOVE_ALL_DATA ) {
 		}
 
 		// Delete relevant options from the options table.
-		delete_site_options();
+		distributor_delete_site_options();
 	}
 
 	/**
 	 * Delete all relevant options from the options table.
 	 */
-	function delete_site_options() {
+	function distributor_delete_site_options() {
 		global $wpdb;
 
 		$option_prefixes = array(
@@ -72,8 +72,8 @@ if ( defined( 'DT_REMOVE_ALL_DATA' ) && true === DT_REMOVE_ALL_DATA ) {
 			'_transient_timeout_dt_',
 		);
 
-		// Site transients can be used on single sites too.
-		// See https://github.com/10up/distributor/pull/540#discussion_r1759587692
+		// See https://github.com/10up/distributor/pull/540#discussion_r1759587692:
+		// site transients can be used on single sites too.
 		if ( ! is_multisite() ) {
 			$option_prefixes = array_merge(
 				$option_prefixes,
@@ -128,7 +128,7 @@ if ( defined( 'DT_REMOVE_ALL_DATA' ) && true === DT_REMOVE_ALL_DATA ) {
 	/**
 	 * Delete all relevant options from the sitemeta table (multisite only).
 	 */
-	function delete_sitemeta_options() {
+	function distributor_delete_sitemeta_options() {
 		global $wpdb;
 
 		$option_prefixes = array(
@@ -188,17 +188,17 @@ if ( defined( 'DT_REMOVE_ALL_DATA' ) && true === DT_REMOVE_ALL_DATA ) {
 	// Check if it's a multisite installation.
 	if ( is_multisite() ) {
 		// Loop through each site in the network.
-		$sites = get_sites();
-		foreach ( $sites as $site ) {
-			switch_to_blog( $site->blog_id );
-			dt_delete_data();
+		$distributor_sites = get_sites();
+		foreach ( $distributor_sites as $distributor_site ) {
+			switch_to_blog( $distributor_site->blog_id );
+			distributor_delete_data();
 			restore_current_blog();
 		}
 
 		// Delete network-wide sitemeta options.
-		delete_sitemeta_options();
+		distributor_delete_sitemeta_options();
 	} else {
 		// Single site.
-		dt_delete_data();
+		distributor_delete_data();
 	}
 }

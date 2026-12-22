@@ -206,7 +206,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 			return new \WP_Error( 'rest_post_not_distributed', esc_html__( 'Post not distributed.', 'distributor' ), array( 'status' => 400 ) );
 		}
 
-		// This endpoint updates post data and unlinks posts
+		// This endpoint updates post data and unlinks posts.
 		if ( isset( $request['original_deleted'] ) ) {
 			update_post_meta( $request['post_id'], 'dt_original_post_deleted', true );
 
@@ -318,7 +318,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 			} finally {
 				// Restored even if a save hook throws, so kses cannot stay disabled.
 				if ( null !== $suspended_content_filters ) {
-					$GLOBALS['wp_filter']['content_save_pre'] = $suspended_content_filters;
+					$GLOBALS['wp_filter']['content_save_pre'] = $suspended_content_filters; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Puts back the filters suspended above.
 				}
 			}
 

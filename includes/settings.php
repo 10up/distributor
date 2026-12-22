@@ -142,7 +142,7 @@ function maybe_notice() {
 			</div>
 			<?php
 		} else {
-			// Don't bother with the registration notice if this is a dev version
+			// Don't bother with the registration notice if this is a dev version.
 			if ( DT_IS_NETWORK ) {
 				$settings = Utils\get_network_settings();
 			} else {
@@ -175,7 +175,7 @@ function maybe_notice() {
  * @since  1.2
  */
 function admin_enqueue_scripts( $hook ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- back compat.
-	if ( ! empty( $_GET['page'] ) && 'distributor-settings' === $_GET['page'] ) { // @codingStandardsIgnoreLine Nonce not required.
+	if ( ! empty( $_GET['page'] ) && 'distributor-settings' === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		$asset_file = DT_PLUGIN_PATH . '/dist/js/admin-settings-css.min.asset.php';
 		// Fallback asset data.
 		$asset_data = array(

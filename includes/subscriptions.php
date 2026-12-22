@@ -193,14 +193,14 @@ function delete_subscriptions( $post_id ) {
 	$subscriptions      = get_post_meta( $post_id, 'dt_subscriptions', true );
 
 	if ( ! empty( $original_source_id ) && ! empty( $original_post_id ) ) {
-		// This case happens if a post is deleted that is subscribing to a remote post
+		// This case happens if a post is deleted that is subscribing to a remote post.
 		$connection = \Distributor\ExternalConnection::instantiate( $original_source_id );
 
 		if ( ! is_wp_error( $connection ) ) {
 			delete_remote_subscription( $connection, $original_post_id, $post_id );
 		}
 	} elseif ( ! empty( $subscriptions ) ) {
-		// This case happens if a post is deleted that is being subscribed to
+		// This case happens if a post is deleted that is being subscribed to.
 		foreach ( $subscriptions as $subscription_id ) {
 			$signature      = get_post_meta( $subscription_id, 'dt_subscription_signature', true );
 			$remote_post_id = get_post_meta( $subscription_id, 'dt_subscription_remote_post_id', true );
@@ -212,7 +212,7 @@ function delete_subscriptions( $post_id ) {
 				continue;
 			}
 
-			// We need to ensure any remote post is unlinked to this post
+			// We need to ensure any remote post is unlinked to this post.
 			send_to_subscription_target(
 				$target_url,
 				array(

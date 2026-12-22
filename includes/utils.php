@@ -57,7 +57,7 @@ function is_using_gutenberg( $post ) {
 		return false;
 	}
 
-	// Make sure this post type supports Gutenberg
+	// Make sure this post type supports Gutenberg.
 	$use_block_editor = dt_use_block_editor_for_post_type( $post->post_type );
 
 	/** This filter is documented in wp-admin/includes/post.php */
@@ -178,7 +178,7 @@ function get_syndicatable_capability() {
  * Don't copy in excluded (Distributor) meta.
  *
  * @param int   $post_id Post ID.
- * @param array $meta Array of meta as key => value
+ * @param array $meta Array of meta as key => value.
  */
 function set_meta( $post_id, $meta ) {
 	/**
@@ -244,8 +244,8 @@ function set_meta( $post_id, $meta ) {
  * against the public post types from the origin site and return
  * an array of post types supported on both.
  *
- * @param \Distributor\Connection $connection Connection object
- * @param string                  $type Connection type
+ * @param \Distributor\Connection $connection Connection object.
+ * @param string                  $type Connection type.
  * @since 1.3
  * @return array
  */
@@ -676,7 +676,7 @@ function prepare_meta( $post_id ) {
 	$prepared_meta = array();
 	$excluded_meta = excluded_meta();
 
-	// Transfer all meta
+	// Transfer all meta.
 	foreach ( $meta as $meta_key => $meta_array ) {
 		foreach ( $meta_array as $meta_value ) {
 			if ( ! in_array( $meta_key, $excluded_meta, true ) ) {
@@ -977,9 +977,9 @@ function prepare_extra_data( $post_id ) {
  * @since 1.0
  */
 function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
-	// Now let's add the taxonomy/terms to syndicated post
+	// Now let's add the taxonomy/terms to syndicated post.
 	foreach ( $taxonomy_terms as $taxonomy => $terms ) {
-		// Continue if taxonomy doesn't exist
+		// Continue if taxonomy doesn't exist.
 		if ( ! taxonomy_exists( $taxonomy ) ) {
 			continue;
 		}
@@ -994,7 +994,7 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 
 			$term = get_term_by( 'slug', $term_array['slug'], $taxonomy );
 
-			// Create terms on remote site if they don't exist
+			// Create terms on remote site if they don't exist.
 			/**
 			 * Filter whether missing terms should be created.
 			 *
@@ -1011,7 +1011,7 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 
 			if ( empty( $term ) ) {
 
-				// Bail if terms shouldn't be created
+				// Bail if terms shouldn't be created.
 				if ( false === $create_missing_terms ) {
 					continue;
 				}
@@ -1035,7 +1035,7 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 			}
 		}
 
-		// Handle hierarchical terms if they exist
+		// Handle hierarchical terms if they exist.
 		/**
 		 * Filter whether term hierarchy should be updated.
 		 *
@@ -1113,7 +1113,7 @@ function set_media( $post_id, $media, $args = array() ) {
 	 */
 	$args = apply_filters( 'dt_set_media_args', $args, $post_id, $media );
 
-	// Create mapping so we don't create duplicates
+	// Create mapping so we don't create duplicates.
 	foreach ( $current_media_posts as $media_post ) {
 		$original                   = get_post_meta( $media_post->ID, 'dt_original_media_url', true );
 		$current_media[ $original ] = $media_post->ID;
@@ -1121,12 +1121,12 @@ function set_media( $post_id, $media, $args = array() ) {
 
 	$found_featured_image = false;
 
-	// If we only want to process the featured image, remove all other media
+	// If we only want to process the featured image, remove all other media.
 	if ( 'featured' === $settings['media_handling'] ) {
 		$featured_keys = wp_list_pluck( $media, 'featured' );
 
-		// Note: this is not a strict search because of issues with typecasting in some setups
-		$featured_key = array_search( true, $featured_keys ); // @codingStandardsIgnoreLine Ignore strict search requirement.
+		// Note: this is not a strict search because of issues with typecasting in some setups.
+		$featured_key = array_search( true, $featured_keys ); // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict -- See above.
 
 		$media = ( false !== $featured_key ) ? array( $media[ $featured_key ] ) : array();
 	}
@@ -1137,7 +1137,7 @@ function set_media( $post_id, $media, $args = array() ) {
 		$args['source_file'] = $media_item['source_file'];
 		$update_media        = true;
 
-		// Delete duplicate if it exists (if filter set to true)
+		// Delete duplicate if it exists (if filter set to true).
 		/**
 		 * Filter whether media should be deleted and replaced if it already exists.
 		 *
@@ -1192,7 +1192,7 @@ function set_media( $post_id, $media, $args = array() ) {
 		update_post_meta( $image_id, 'dt_original_media_url', $media_item['source_url'] );
 		update_post_meta( $image_id, 'dt_original_media_id', $media_item['id'] );
 
-		// Transfer all meta
+		// Transfer all meta.
 		if ( isset( $media_item['meta'] ) ) {
 			set_meta( $image_id, $media_item['meta'] );
 		}
@@ -1412,7 +1412,7 @@ function process_media( $url, $post_id, $args = array() ) {
 
 		// Distributor is in debug mode, display the issue, could be storage related.
 		if ( is_dt_debug() ) {
-			error_log( sprintf( 'Distributor: %s', $file_array['tmp_name']->get_error_message() ) ); // @codingStandardsIgnoreLine
+			error_log( sprintf( 'Distributor: %s', $file_array['tmp_name']->get_error_message() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Only used in debug mode.
 			set_media_errors( $post_id, $file_array['tmp_name']->get_error_message() );
 		}
 
@@ -1425,7 +1425,7 @@ function process_media( $url, $post_id, $args = array() ) {
 
 		// Distributor is in debug mode, display the issue, could be storage related.
 		if ( is_dt_debug() ) {
-			error_log( sprintf( 'Distributor: %s', $result->get_error_message() ) ); // @codingStandardsIgnoreLine
+			error_log( sprintf( 'Distributor: %s', $result->get_error_message() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Only used in debug mode.
 			set_media_errors( $post_id, $result->get_error_message() );
 		}
 
@@ -1641,7 +1641,7 @@ function get_attachment_id_by_original_data( $original_id, $original_url ) {
 				array(
 					'key'     => 'dt_original_media_url',
 					'value'   => basename( $original_url ),
-					'compare' => 'LIKE', // Using LIKE to account different source URLs for the same media based on from where it was pulled/pushed. see https://core.trac.wordpress.org/ticket/25650
+					'compare' => 'LIKE', // Using LIKE to account different source URLs for the same media based on from where it was pulled/pushed. see https://core.trac.wordpress.org/ticket/25650.
 				),
 			),
 		)

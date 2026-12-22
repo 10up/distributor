@@ -94,25 +94,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 * @return string|bool
 	 */
 	private function parse_type_items_link( $type ) {
-		try {
-			if ( isset( $type['_links']['wp:items'][0]['href'] ) ) {
-				$link = $type['_links']['wp:items'][0]['href'];
-				return $link;
-			}
-		} catch ( \Exception $e ) {
-			// Bummer
-		}
-
-		try {
-			if ( isset( $type['_links']['https://api.w.org/items'][0]['href'] ) ) {
-				$link = $type['_links']['https://api.w.org/items'][0]['href'];
-				return $link;
-			}
-		} catch ( \Exception $e ) {
-			// Even bigger bummer
-		}
-
-		return false;
+		return $type['_links']['wp:items'][0]['href'] ?? $type['_links']['https://api.w.org/items'][0]['href'] ?? false;
 	}
 
 	/**
@@ -135,7 +117,7 @@ class WordPressExternalConnection extends ExternalConnection {
 			$query_args['page']        = ( empty( $args['paged'] ) ) ? 1 : $args['paged'];
 
 			if ( isset( $args['post__in'] ) ) {
-				// If post__in is empty, we can just stop right here
+				// If post__in is empty, we can just stop right here.
 				if ( empty( $args['post__in'] ) ) {
 					/**
 					 * Filter the remote_get request.
@@ -186,7 +168,7 @@ class WordPressExternalConnection extends ExternalConnection {
 			$query_args['tax_query'] = $args['tax_query']; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 		}
 
-		// When running a query for the Pull screen, make a POST request instead
+		// When running a query for the Pull screen, make a POST request instead.
 		if ( empty( $id ) ) {
 			$query_args['post_type']      = isset( $post_type ) ? $post_type : 'post';
 			$query_args['posts_per_page'] = isset( $posts_per_page ) ? $posts_per_page : 20;
@@ -219,7 +201,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 * Make a remote_post request.
 	 *
 	 * @param string $url Endpoint URL.
-	 * @param array  $args Query arguments
+	 * @param array  $args Query arguments.
 	 * @return array|\WP_Error
 	 */
 	public function remote_post( $url = '', $args = array() ) {
@@ -239,7 +221,7 @@ class WordPressExternalConnection extends ExternalConnection {
 		*/
 		$body = apply_filters( 'dt_remote_post_query_args', $args, $this );
 
-		// Add request parameter to specify Distributor request
+		// Add request parameter to specify Distributor request.
 		$body['distributor_request'] = '1';
 
 		$request = wp_remote_post(
@@ -553,7 +535,7 @@ class WordPressExternalConnection extends ExternalConnection {
 			$post_body            = $request_data_handler->pre_process_registered_data_post( $post_body, $this );
 		}
 
-		// Map to remote ID if a push has already happened
+		// Map to remote ID if a push has already happened.
 		if ( ! empty( $args['remote_post_id'] ) ) {
 			$existing_post_url = untrailingslashit( $type_url ) . '/' . $args['remote_post_id'];
 
@@ -643,7 +625,7 @@ class WordPressExternalConnection extends ExternalConnection {
 		$response_headers = wp_remote_retrieve_headers( $response );
 
 		if ( ! empty( $response_headers['X-Distributor'] ) ) {
-			// We have Distributor on the other side
+			// We have Distributor on the other side.
 			\Distributor\Subscriptions\create_subscription( $post_id, $body_array['id'], untrailingslashit( $this->base_url ), $signature );
 		}
 
@@ -934,7 +916,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	/**
 	 * Whether if the post type is not distributor internal post type.
 	 *
-	 * @param string $post_type Post type
+	 * @param string $post_type Post type.
 	 *
 	 * @return bool
 	 */
@@ -1050,7 +1032,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 * @since  1.0
 	 * @deprecated 2.0.0 Use Distributor\Hooks\wpseo_canonical instead.
 	 *
-	 * @param string $canonical_url The Yoast WPSEO deduced canonical URL
+	 * @param string $canonical_url The Yoast WPSEO deduced canonical URL.
 	 * @return string $canonical_url The updated distributor friendly URL
 	 */
 	public static function wpseo_canonical_url( $canonical_url ) {
@@ -1068,7 +1050,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 *
 	 * @deprecated 2.0.0 Use Distributor\Hooks\wpseo_opengraph_url instead.
 	 *
-	 * @param string $og_url The Yoast WPSEO deduced OG URL which is a result of wpseo_canonical_url
+	 * @param string $og_url The Yoast WPSEO deduced OG URL which is a result of wpseo_canonical_url.
 	 * @return string $og_url The updated distributor friendly URL
 	 */
 	public static function wpseo_opengraph_url( $og_url ) {

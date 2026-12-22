@@ -159,6 +159,11 @@
 		<severity>0</severity>
 	</rule>
 
+	<!-- The Pull screen is an admin page, which is never served from a page cache. -->
+	<rule ref="WordPressVIPMinimum.Functions.RestrictedFunctions.cookies_setcookie">
+		<exclude-pattern>includes/pull-ui\.php</exclude-pattern>
+	</rule>
+
 	<!-- WordPress has cached these queries since 6.1. -->
 	<rule ref="WordPressVIPMinimum.Functions.RestrictedFunctions.get_posts_get_posts">
 		<severity>0</severity>

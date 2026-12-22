@@ -125,7 +125,7 @@ function get_connections() {
 					restore_current_blog();
 
 					if ( empty( $syndicated ) ) {
-						$syndicated = true; // In case it was deleted
+						$syndicated = true; // In case it was deleted.
 					}
 				}
 
@@ -154,7 +154,7 @@ function get_connections() {
 			 * @param int $max_connections The maximum number of external connections to load.
 			 * @return int The maximum number of external connections to load.
 			 */
-			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // @codingStandardsIgnoreLine This high pagination limit is purposeful
+			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // This high pagination limit is purposeful.
 			'no_found_rows'  => true,
 			'post_status'    => 'publish',
 		)
@@ -232,7 +232,7 @@ function can_push_to_external_connection( $connection_id ) {
 		return false;
 	}
 
-	// If not admin lets make sure the current user can push to this connection
+	// If not admin lets make sure the current user can push to this connection.
 	/**
 	 * Filter Distributor capabilities allowed to push content.
 	 *
@@ -358,7 +358,8 @@ function ajax_push() {
 			if ( ! empty( $external_connection_type ) && ! empty( $external_connection_url ) ) {
 				$external_connection_class = \Distributor\Connections::factory()->get_registered()[ $external_connection_type ];
 
-				$auth_handler = new $external_connection_class::$auth_handler_class( $external_connection_auth );
+				$auth_handler_class = $external_connection_class::$auth_handler_class;
+				$auth_handler       = new $auth_handler_class( $external_connection_auth );
 
 				$external_connection = new $external_connection_class( get_the_title( $connection['id'] ), $external_connection_url, $connection['id'], $auth_handler );
 
@@ -413,7 +414,7 @@ function ajax_push() {
 
 			$push_args['post_status'] = $push_post_status;
 
-			if ( get_current_blog_id() == $connection['id'] ) {
+			if ( get_current_blog_id() === $connection['id'] ) {
 				// Unable to push to current blog.
 				continue;
 			}
@@ -544,7 +545,7 @@ function enqueue_scripts( $hook ) { //phpcs:ignore Generic.CodeAnalysis.UnusedFu
 /**
  * Add the elements we want amp dev mode added to
  *
- * @param array $xpaths Current array of element paths
+ * @param array $xpaths Current array of element paths.
  * @return array
  */
 function add_element_xpaths( $xpaths = array() ) {
@@ -628,7 +629,7 @@ function menu_button( $wp_admin_bar ) {
  * We can not assume the REST API prefix is wp-json because it can be changed to
  * a custom prefix.
  *
- * @param string $rest_url REST URL. Eg: domain.com/wp-json
+ * @param string $rest_url REST URL. Eg: domain.com/wp-json.
  *
  * @return string Site URL.
  */

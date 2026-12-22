@@ -7,7 +7,6 @@
 
 namespace Distributor\PullUI;
 
-// phpcs:disable WordPressVIPMinimum.Functions.RestrictedFunctions.cookies_setcookie -- Admin file, no full page caching.
 use Distributor\EnqueueScript;
 
 /**
@@ -38,19 +37,19 @@ function setup_list_table() {
 	global $dt_pull_messages;
 
 	if ( ! empty( $_COOKIE['dt-skipped'] ) ) {
-		$dt_pull_messages['skipped'] = 1;
+		$dt_pull_messages['skipped'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
 		setcookie( 'dt-skipped', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	} elseif ( ! empty( $_COOKIE['dt-unskipped'] ) ) {
-		$dt_pull_messages['unskipped'] = 1;
+		$dt_pull_messages['unskipped'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
 		setcookie( 'dt-unskipped', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	} elseif ( ! empty( $_COOKIE['dt-syndicated'] ) ) {
-		$dt_pull_messages['syndicated'] = 1;
+		$dt_pull_messages['syndicated'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
 		setcookie( 'dt-syndicated', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	} elseif ( ! empty( $_COOKIE['dt-duplicated'] ) ) {
-		$dt_pull_messages['duplicated'] = 1;
+		$dt_pull_messages['duplicated'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
 		setcookie( 'dt-duplicated', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	}
@@ -71,7 +70,7 @@ function setup_list_table() {
 			 * @param int $max_connections The maximum number of external connections to load.
 			 * @return int The maximum number of external connections to load.
 			 */
-			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // @codingStandardsIgnoreLine This high pagination limit is purposeful
+			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // This high pagination limit is purposeful.
 		)
 	);
 
@@ -84,7 +83,7 @@ function setup_list_table() {
 			$internal_connection                         = new \Distributor\InternalConnections\NetworkSiteConnection( $site_array['site'] );
 			$connection_list_table->connection_objects[] = $internal_connection;
 
-			if ( ! empty( $_GET['connection_id'] ) && ! empty( $_GET['connection_type'] ) && 'internal' === $_GET['connection_type'] && (int) $internal_connection->site->blog_id === (int) $_GET['connection_id'] ) { // @codingStandardsIgnoreLine Content is type casted, no need for nonce.
+			if ( ! empty( $_GET['connection_id'] ) && ! empty( $_GET['connection_type'] ) && 'internal' === $_GET['connection_type'] && (int) $internal_connection->site->blog_id === (int) $_GET['connection_id'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 				$connection_now = $internal_connection;
 			}
 		}
@@ -108,7 +107,7 @@ function setup_list_table() {
 		if ( ! is_wp_error( $external_connection ) ) {
 			$connection_list_table->connection_objects[] = $external_connection;
 
-			if ( ! empty( $_GET['connection_id'] ) && ! empty( $_GET['connection_type'] ) && 'external' === $_GET['connection_type'] && (int) $external_connection_id === (int) $_GET['connection_id'] ) { // @codingStandardsIgnoreLine Content is type casted, no need for nonce.
+			if ( ! empty( $_GET['connection_id'] ) && ! empty( $_GET['connection_type'] ) && 'external' === $_GET['connection_type'] && (int) $external_connection_id === (int) $_GET['connection_id'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 				$connection_now = $external_connection;
 			}
 		}
@@ -128,7 +127,7 @@ function setup_list_table() {
  * @since  0.8
  */
 function admin_enqueue_scripts( $hook ) {
-	if ( 'distributor_page_pull' !== $hook || empty( $_GET['page'] ) || 'pull' !== $_GET['page'] ) { // @codingStandardsIgnoreLine Comparing values, not using them.
+	if ( 'distributor_page_pull' !== $hook || empty( $_GET['page'] ) || 'pull' !== $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		return;
 	}
 
@@ -320,7 +319,7 @@ function process_actions() {
 				setcookie( 'dt-duplicated', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 			}
 
-			// Redirect to the pulled content tab
+			// Redirect to the pulled content tab.
 			wp_safe_redirect( add_query_arg( 'status', 'pulled', wp_get_referer() ) );
 			exit;
 		case 'bulk-skip':
@@ -364,7 +363,7 @@ function process_actions() {
 
 			setcookie( 'dt-skipped', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 
-			// Redirect to the skipped content tab
+			// Redirect to the skipped content tab.
 			wp_safe_redirect( add_query_arg( 'status', 'skipped', wp_get_referer() ) );
 			exit;
 		case 'bulk-unskip':
@@ -410,7 +409,7 @@ function process_actions() {
 
 			setcookie( 'dt-unskipped', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 
-			// Redirect to the new content tab
+			// Redirect to the new content tab.
 			wp_safe_redirect( add_query_arg( 'status', 'new', wp_get_referer() ) );
 			exit;
 	}
@@ -540,8 +539,9 @@ function dashboard() {
 				}
 
 				// Set the post type we want to pull (if any)
-				// This is either from a query param, "post" post type, or the first in the list
+				// This is either from a query param, "post" post type, or the first in the list.
 				foreach ( $connection_now->pull_post_types as $post_type ) {
+					// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 					if ( ! empty( $_GET['pull_post_type'] ) ) {
 						if ( 'all' === $_GET['pull_post_type'] ) {
 							$connection_now->pull_post_type = 'all';
@@ -554,6 +554,7 @@ function dashboard() {
 						$connection_now->pull_post_type = ! empty( $post_type['slug'] ) ? $post_type['slug'] : 'all';
 						break;
 					}
+					// phpcs:enable WordPress.Security.NonceVerification.Recommended
 				}
 
 				// Get the supported taxonomies for the post types.
@@ -628,7 +629,7 @@ function dashboard() {
 
 			<?php $connection_list_table->search_box( esc_html__( 'Search', 'distributor' ), 'post' ); ?>
 
-			<form id="posts-filter" class="status-<?php echo ( ! empty( $_GET['status'] ) ) ? esc_attr( $_GET['status'] ) : 'new'; // @codingStandardsIgnoreLine Nonce not needed. ?>" method="get">
+			<form id="posts-filter" class="status-<?php echo ( ! empty( $_GET['status'] ) ) ? esc_attr( $_GET['status'] ) : 'new'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.?>" method="get">
 				<?php if ( ! empty( $connection_list_table->connection_objects ) ) : ?>
 					<input type="hidden" name="connection_type" value="<?php echo esc_attr( $connection_type ); ?>">
 					<input type="hidden" name="connection_id" value="<?php echo esc_attr( $connection_id ); ?>">

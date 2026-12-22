@@ -51,7 +51,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	public static function credentials_form( $args = array() ) {
 
 		// Check if we need to display the form, or request a token?
-		$code = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : false; // @codingStandardsIgnoreLine Nonce not required.
+		$code = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- WordPress.com sends the user back here with the code.
 
 		/**
 		 * A code is present as a query parameter in the URL when the user has authorized the connection
@@ -142,7 +142,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 			// Render the credentials fields.
 			self::credentials_partial( $args, $adding_new_connection );
 		} else {
-			// The connection is already authorized and we have a valid token. Show the green connection status and
+			// The connection is already authorized and we have a valid token. Show the green connection status.
 			?>
 		<div id="message" class="oauth-connection-established"><p><span class="message-header">&#10003 <?php esc_html_e( 'Connection Authorized', 'distributor' ); ?></span><br/><a id="oauth-authentication-change-credentials" href="#"><?php esc_html_e( 'Change credentials.', 'distributor' ); ?></a></p></div>
 			<?php
@@ -164,7 +164,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	 * Helper function to output the credentials section of the authorization form.
 	 *
 	 * @param array   $args        The authentication arguments.
-	 * @param boolean $hidden      Should the entire section be hidden?
+	 * @param boolean $hidden      Whether to hide the entire section.
 	 */
 	public static function credentials_partial( $args, $hidden = false ) {
 
@@ -506,12 +506,10 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 		 * Recommended function is vip_safe_wp_remote_get() but since it has a max timeout of 3 secs which
 		 * is not feasible since the token check response time can be greater than 3 secs.
 		 */
-		// @codingStandardsIgnoreStart
-		$args = array(
-			'timeout' => 500,
+		$args     = array(
+			'timeout' => 500, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- The token check can take longer than three seconds.
 		);
-		$response = wp_remote_get( esc_url_raw( self::VALIDATE_TOKEN_URL ) . '?' . $params, $args );
-		// @codingStandardsIgnoreEnd
+		$response = wp_remote_get( esc_url_raw( self::VALIDATE_TOKEN_URL ) . '?' . $params, $args ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get -- See above.
 
 		if ( is_wp_error( $response ) ) {
 			self::log_authentication_error( 'Failed to validate token giving error ' . $response->get_error_message() );

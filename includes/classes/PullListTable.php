@@ -93,7 +93,7 @@ class PullListTable extends \WP_List_Table {
 	 */
 	protected function get_views() {
 
-		$current_status = ( empty( $_GET['status'] ) ) ? 'new' : sanitize_key( $_GET['status'] ); // @codingStandardsIgnoreLine No nonce needed.
+		$current_status = ( empty( $_GET['status'] ) ) ? 'new' : sanitize_key( $_GET['status'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 
 		//phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotValidated -- see `wp_fix_server_vars()`.
 		$request_uri = esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) );
@@ -147,7 +147,7 @@ class PullListTable extends \WP_List_Table {
 			$no_new_actions = $this->get_bulk_actions();
 			$this->_actions = $this->get_bulk_actions();
 			// Filter documented in WordPress core.
-			$this->_actions = apply_filters( "bulk_actions-{$this->screen->id}", $this->_actions ); // @codingStandardsIgnoreLine valid filter name
+			$this->_actions = apply_filters( "bulk_actions-{$this->screen->id}", $this->_actions ); // phpcs:ignore WordPress.NamingConventions.ValidHookName.UseUnderscores -- WordPress core filter.
 			$this->_actions = array_intersect_assoc( $this->_actions, $no_new_actions );
 			$two            = '';
 		} else {
@@ -184,7 +184,7 @@ class PullListTable extends \WP_List_Table {
 	public function column_date( $post ) {
 		global $mode;
 
-		if ( ! empty( $this->sync_log ) && ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) ) { // @codingStandardsIgnoreLine Nonce not needed.
+		if ( ! empty( $this->sync_log ) && ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 			if ( isset( $this->sync_log[ $post->ID ] ) ) {
 				if ( false === $this->sync_log[ $post->ID ] ) {
 					echo '<span class="disabled">' . esc_html__( 'Skipped', 'distributor' ) . '</span>';
@@ -196,7 +196,7 @@ class PullListTable extends \WP_List_Table {
 			}
 		}
 
-		if ( ! empty( $_GET['status'] ) && 'pulled' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce isn't required.
+		if ( ! empty( $_GET['status'] ) && 'pulled' === $_GET['status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 			if ( ! empty( $this->sync_log[ $post->ID ] ) ) {
 				$syndicated_at = get_post_meta( $this->sync_log[ $post->ID ], 'dt_syndicate_time', true );
 
@@ -316,7 +316,7 @@ class PullListTable extends \WP_List_Table {
 	 * @param string   $data Column data.
 	 * @param string   $primary Whether primary or not.
 	 */
-	protected function _column_name( $item, $classes, $data, $primary ) { // @codingStandardsIgnoreLine valid function name
+	protected function _column_name( $item, $classes, $data, $primary ) { // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- WP_List_Table calls this name.
 		echo '<td class="' . esc_attr( $classes ) . ' page-title">';
 		$this->column_name( $item );
 		echo wp_kses_post( $this->handle_row_actions( $item, 'title', $primary ) );
@@ -344,7 +344,7 @@ class PullListTable extends \WP_List_Table {
 		$actions = array();
 		$disable = false;
 
-		if ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not needed.
+		if ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 			if ( isset( $this->sync_log[ $item->ID ] ) ) {
 				$actions = array();
 				$disable = true;
@@ -372,7 +372,7 @@ class PullListTable extends \WP_List_Table {
 					'skip' => sprintf( '<a href="%s">%s</a>', esc_url( wp_nonce_url( admin_url( 'admin.php?page=pull&action=skip&_wp_http_referer=' . rawurlencode( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) . '&post=' . $item->ID . '&connection_type=' . $connection_type . '&connection_id=' . $connection_id ), 'dt_skip' ) ), esc_html__( 'Skip', 'distributor' ) ),
 				);
 			}
-		} elseif ( 'skipped' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not needed.
+		} elseif ( 'skipped' === $_GET['status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 			// Filter documented above.
 			$as_draft = apply_filters( 'dt_pull_as_draft', true, $connection_now );
 			$draft    = 'draft';
@@ -387,7 +387,7 @@ class PullListTable extends \WP_List_Table {
 				'unskip' => sprintf( '<a href="%s">%s</a>', esc_url( wp_nonce_url( admin_url( 'admin.php?page=pull&action=unskip&_wp_http_referer=' . rawurlencode( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) . '&post=' . $item->ID . '&connection_type=' . $connection_type . '&connection_id=' . $connection_id ), 'dt_unskip' ) ), esc_html__( 'Unskip', 'distributor' ) ),
 				'view'   => '<a href="' . esc_url( $item->link ) . '">' . esc_html__( 'View', 'distributor' ) . '</a>',
 			);
-		} elseif ( 'pulled' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not needed
+		} elseif ( 'pulled' === $_GET['status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 
 			$new_post_id = ( ! empty( $this->sync_log[ (int) $item->ID ] ) ) ? $this->sync_log[ (int) $item->ID ] : 0;
 			$new_post    = get_post( $new_post_id );
@@ -479,11 +479,11 @@ class PullListTable extends \WP_List_Table {
 			'posts_per_page' => $per_page,
 			'paged'          => $current_page,
 			'post_type'      => $post_type,
-			'dt_pull_list'   => true, // custom argument used to only run code on this screen
+			'dt_pull_list'   => true, // Custom argument used to only run code on this screen.
 		);
 
-		if ( ! empty( $_GET['s'] ) ) { // @codingStandardsIgnoreLine Nonce isn't required.
-			$remote_get_args['s'] = rawurlencode( $_GET['s'] ); // @codingStandardsIgnoreLine Nonce isn't required.
+		if ( ! empty( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
+			$remote_get_args['s'] = rawurlencode( $_GET['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		}
 
 		// Add taxonomy filters to the remote get arguments.
@@ -529,7 +529,7 @@ class PullListTable extends \WP_List_Table {
 			}
 		}
 
-		if ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not required.
+		if ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 			$post_ids = array_merge( $skipped, $syndicated );
 
 			if ( ! empty( $post_ids ) ) {
@@ -544,7 +544,7 @@ class PullListTable extends \WP_List_Table {
 					'compare' => 'NOT EXISTS',
 				),
 			);
-		} elseif ( 'skipped' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not required.
+		} elseif ( 'skipped' === $_GET['status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 			// Put most recently skipped items first.
 			$skipped     = array_reverse( $skipped );
 			$total_items = count( $skipped );
@@ -623,13 +623,13 @@ class PullListTable extends \WP_List_Table {
 	 * @return array
 	 */
 	public function get_bulk_actions() {
-		if ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not required.
+		if ( empty( $_GET['status'] ) || 'new' === $_GET['status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 			$actions = array(
 				'-1'             => esc_html__( 'Bulk Actions', 'distributor' ),
 				'bulk-syndicate' => esc_html__( 'Pull', 'distributor' ),
 				'bulk-skip'      => esc_html__( 'Skip', 'distributor' ),
 			);
-		} elseif ( 'skipped' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not required.
+		} elseif ( 'skipped' === $_GET['status'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 			$actions = array(
 				'-1'             => esc_html__( 'Bulk Actions', 'distributor' ),
 				'bulk-syndicate' => esc_html__( 'Pull', 'distributor' ),

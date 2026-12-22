@@ -162,7 +162,7 @@ function set_screen_option( $status, $option, $value ) {
 function setup_list_table() {
 	global $connection_list_table;
 
-	$connection_list_table = new \Distributor\ExternalConnectionListTable();
+	$connection_list_table = new \Distributor\ExternalConnectionListTable(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
 	$doaction = $connection_list_table->current_action();
 
@@ -284,12 +284,13 @@ function ajax_verify_external_connection() {
 		$auth = array_merge( $auth, (array) $current_auth );
 	}
 
-	// Create an instance of the connection to test connections
+	// Create an instance of the connection to test connections.
 	$external_connection_class = \Distributor\Connections::factory()->get_registered()[ sanitize_key( $_POST['type'] ) ];
 
-	$auth_handler = new $external_connection_class::$auth_handler_class( $auth );
+	$auth_handler_class = $external_connection_class::$auth_handler_class;
+	$auth_handler       = new $auth_handler_class( $auth );
 
-	// Init with placeholders since we haven't created yet
+	// Init with placeholders since we haven't created yet.
 	$external_connection = new $external_connection_class( 'connection-test', esc_url_raw( wp_unslash( $_POST['url'] ) ), 0, $auth_handler );
 
 	$external_connections = $external_connection->check_connections();
@@ -305,7 +306,7 @@ function ajax_verify_external_connection() {
  * @since  0.8
  */
 function admin_enqueue_scripts( $hook ) {
-	if ( ( 'post.php' === $hook && 'dt_ext_connection' === get_post_type() ) || ( 'post-new.php' === $hook && ! empty( $_GET['post_type'] ) && 'dt_ext_connection' === $_GET['post_type'] ) ) { // @codingStandardsIgnoreLine Nonce not required.
+	if ( ( 'post.php' === $hook && 'dt_ext_connection' === get_post_type() ) || ( 'post-new.php' === $hook && ! empty( $_GET['post_type'] ) && 'dt_ext_connection' === $_GET['post_type'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		$admin_external_connect_script = new EnqueueScript(
 			'dt-admin-external-connection',
 			'admin-external-connection.min'
@@ -340,7 +341,7 @@ function admin_enqueue_scripts( $hook ) {
 		wp_dequeue_script( 'autosave' );
 	}
 
-	if ( ! empty( $_GET['page'] ) && 'distributor' === $_GET['page'] ) { // @codingStandardsIgnoreLine Nonce not required
+	if ( ! empty( $_GET['page'] ) && 'distributor' === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		$admin_external_connect_script = new EnqueueScript(
 			'dt-admin-external-connection',
 			'admin-external-connection.min'
@@ -360,13 +361,13 @@ function admin_enqueue_scripts( $hook ) {
  */
 function get_wizard_return_data() {
 	$wizard_return = false;
-	if ( isset( $_GET['setupStatus'] ) && 'success' === sanitize_key( $_GET['setupStatus'] ) ) { // @codingStandardsIgnoreLine Nonce isn't needed here.
+	if ( isset( $_GET['setupStatus'] ) && 'success' === sanitize_key( $_GET['setupStatus'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		$wizard_return = array(
-			'titleField'           => isset( $_GET['titleField'] ) ? sanitize_text_field( urldecode( $_GET['titleField'] ) ) : '', // @codingStandardsIgnoreLine Nonce isn't needed here.
-			'externalSiteUrlField' => isset( $_GET['externalSiteUrlField'] ) ? sanitize_text_field( urldecode( $_GET['externalSiteUrlField'] ) ) : '', // @codingStandardsIgnoreLine Nonce isn't needed here.
-			'restRoot' => isset( $_GET['restRoot'] ) ? sanitize_text_field( urldecode( $_GET['restRoot'] ) ) : '', // @codingStandardsIgnoreLine Nonce isn't needed here.
-			'user_login'           => isset( $_GET['user_login'] ) ? sanitize_text_field( $_GET['user_login'] ) : '', // @codingStandardsIgnoreLine Nonce isn't needed here.
-			'password'             => isset( $_GET['password'] ) ? sanitize_text_field( $_GET['password'] ) : '', // @codingStandardsIgnoreLine Nonce isn't needed here.
+			'titleField'           => isset( $_GET['titleField'] ) ? sanitize_text_field( urldecode( $_GET['titleField'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only fills in the form. Decoded, then sanitized.
+			'externalSiteUrlField' => isset( $_GET['externalSiteUrlField'] ) ? sanitize_text_field( urldecode( $_GET['externalSiteUrlField'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only fills in the form. Decoded, then sanitized.
+			'restRoot'             => isset( $_GET['restRoot'] ) ? sanitize_text_field( urldecode( $_GET['restRoot'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only fills in the form. Decoded, then sanitized.
+			'user_login'           => isset( $_GET['user_login'] ) ? sanitize_text_field( $_GET['user_login'] ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
+			'password'             => isset( $_GET['password'] ) ? sanitize_text_field( $_GET['password'] ) : '', // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		);
 	}
 	return $wizard_return;
@@ -422,7 +423,7 @@ function save_post( $post_id ) {
 	} else {
 		update_post_meta( $post_id, 'dt_external_connection_url', wp_slash( sanitize_url( wp_unslash( $_POST['dt_external_connection_url'] ) ) ) );
 
-		// Create an instance of the connection to test connections
+		// Create an instance of the connection to test connections.
 		$external_connection_class = \Distributor\Connections::factory()->get_registered()[ sanitize_key( $_POST['dt_external_connection_type'] ) ];
 
 		$auth = array();
@@ -436,7 +437,8 @@ function save_post( $post_id ) {
 			$auth = array_merge( $auth, (array) $current_auth );
 		}
 
-		$auth_handler = new $external_connection_class::$auth_handler_class( $auth );
+		$auth_handler_class = $external_connection_class::$auth_handler_class;
+		$auth_handler       = new $auth_handler_class( $auth );
 
 		$external_connection = new $external_connection_class( get_the_title( $post_id ), esc_url_raw( wp_unslash( $_POST['dt_external_connection_url'] ) ), $post_id, $auth_handler );
 
@@ -513,13 +515,11 @@ function meta_box_external_connection_details( $post ) {
 	} else {
 		$allowed_roles[] = 'administrator';
 	}
-	?>
-	<?php
-		if ( isset( $_GET['setupStatus'] ) && 'failure' === sanitize_key( $_GET['setupStatus'] ) ) { // @codingStandardsIgnoreLine Nonce is checked above.
+	if ( isset( $_GET['setupStatus'] ) && 'failure' === sanitize_key( $_GET['setupStatus'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		?>
 		<div class="updated is-dismissible error">
 			<p>
-		<?php esc_html_e( 'Authorization rejected, please try again.', 'distributor' ); ?>
+				<?php esc_html_e( 'Authorization rejected, please try again.', 'distributor' ); ?>
 			</p>
 		</div>
 		<?php
@@ -580,8 +580,8 @@ function meta_box_external_connection_details( $post ) {
 				<?php foreach ( $post_types as $post_type ) : ?>
 					<tr>
 						<td><?php echo esc_html( $post_type->label ); ?></td>
-						<td><?php echo in_array( $post_type->name, $external_connection_status['can_get'] ) ? esc_html__( 'Yes', 'distributor' ) : esc_html__( 'No', 'distributor' ); ?></td>
-						<td><?php echo in_array( $post_type->name, $external_connection_status['can_post'] ) ? esc_html__( 'Yes', 'distributor' ) : esc_html__( 'No', 'distributor' ); ?></td>
+						<td><?php echo in_array( $post_type->name, $external_connection_status['can_get'], true ) ? esc_html__( 'Yes', 'distributor' ) : esc_html__( 'No', 'distributor' ); ?></td>
+						<td><?php echo in_array( $post_type->name, $external_connection_status['can_post'], true ) ? esc_html__( 'Yes', 'distributor' ) : esc_html__( 'No', 'distributor' ); ?></td>
 					</tr>
 				<?php endforeach; ?>
 				</tbody>
@@ -631,7 +631,7 @@ function dashboard() {
 	global $connection_list_table;
 
 	$_GET['post_type']     = 'dt_ext_connection';
-	$_REQUEST['all_posts'] = true; // Default to replicate "All" tab
+	$_REQUEST['all_posts'] = true; // Default to replicate "All" tab.
 
 	$connection_list_table->prepare_items();
 	?>
@@ -646,7 +646,7 @@ function dashboard() {
 
 		<form id="posts-filter" method="get">
 
-		<input type="hidden" name="post_status" class="post_status_page" value="<?php echo ! empty( $_REQUEST['post_status'] ) ? esc_attr( sanitize_key( $_REQUEST['post_status'] ) ) : 'all'; // @codingStandardsIgnoreLine Nonce not required ?>">
+		<input type="hidden" name="post_status" class="post_status_page" value="<?php echo ! empty( $_REQUEST['post_status'] ) ? esc_attr( sanitize_key( $_REQUEST['post_status'] ) ) : 'all'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows. ?>">
 		<input type="hidden" name="post_type" class="post_type_page" value="dt_ext_connection">
 		<input type="hidden" name="page" value="distributor">
 
@@ -813,7 +813,7 @@ function filter_post_updated_messages( $messages ) {
 		3  => esc_html__( 'Custom field deleted.', 'distributor' ),
 		4  => esc_html__( 'External connection updated.', 'distributor' ),
 		/* translators: %s: revision title */
-		5  => isset( $_GET['revision'] ) ? sprintf( __( ' External connection restored to revision from %s', 'distributor' ), wp_post_revision_title( (int) $_GET['revision'], false ) ) : false, // @codingStandardsIgnoreLine Nonce not required
+		5  => isset( $_GET['revision'] ) ? sprintf( __( ' External connection restored to revision from %s', 'distributor' ), wp_post_revision_title( (int) $_GET['revision'], false ) ) : false, // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		6  => esc_html__( 'External connection created.', 'distributor' ),
 		7  => esc_html__( 'External connection saved.', 'distributor' ),
 		8  => esc_html__( 'External connection submitted.', 'distributor' ),
