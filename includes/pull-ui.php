@@ -7,7 +7,7 @@
 
 namespace Distributor\PullUI;
 
-//phpcs:ignoreFile WordPressVIPMinimum.Functions.RestrictedFunctions.cookies_setcookie -- Admin file, no full page caching.
+// phpcs:disable WordPressVIPMinimum.Functions.RestrictedFunctions.cookies_setcookie -- Admin file, no full page caching.
 use Distributor\EnqueueScript;
 
 /**

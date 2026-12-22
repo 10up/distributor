@@ -1,0 +1,171 @@
+<?xml version="1.0"?>
+<ruleset
+	name="Distributor"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/PHPCSStandards/PHP_CodeSniffer/master/phpcs.xsd"
+>
+	<description>Sniffs for the Distributor plugin</description>
+
+	<!-- What to scan: the root-level PHP files and the includes and templates folders. -->
+	<file>./distributor.php</file>
+	<file>./uninstall.php</file>
+	<file>./includes/</file>
+	<file>./templates/</file>
+
+	<!-- These are excluded from the above paths. -->
+	<exclude-pattern>**/build/**</exclude-pattern>
+	<exclude-pattern>**/dist/**</exclude-pattern>
+	<exclude-pattern>**/node_modules/**</exclude-pattern>
+	<exclude-pattern>**/vendor/**</exclude-pattern>
+
+	<!-- How to scan: include CLI args so you don't need to pass them manually. -->
+	<!-- Usage instructions: https://github.com/PHPCSStandards/PHP_CodeSniffer/wiki/Usage -->
+	<!-- Annotated ruleset: https://github.com/PHPCSStandards/PHP_CodeSniffer/wiki/Annotated-ruleset.xml -->
+	<!-- Show sniff and progress. -->
+	<arg value="sp" />
+	<!-- Strip the file paths down to the relevant bit. -->
+	<arg name="basepath" value="./" />
+	<!-- Enable colors in report. -->
+	<arg name="colors" />
+	<!-- Only lint php files by default. -->
+	<arg name="extensions" value="php" />
+	<!-- Whenever possible, cache the scan results and re-use those for unchanged files on the next scan. -->
+	<arg name="cache" value="tests/_output/phpcs-cache.json" />
+	<!-- Enables parallel processing when available for faster results. -->
+	<arg name="parallel" value="20" />
+	<!-- Set severity to 1 to see everything that isn't effectively turned off. -->
+	<arg name="severity" value="1" />
+
+	<!-- Ruleset config: set these to match the plugin's constraints. -->
+
+	<!--
+		Tests for PHP version compatibility: the plugin's minimum PHP.
+		https://github.com/WordPress-Coding-Standards/WordPress-Coding-Standards#Recomended-additional-rulesets
+	-->
+	<config name="testVersion" value="8.2-" />
+
+	<!--
+		Tests for WordPress version compatibility: the plugin's minimum WordPress.
+		https://github.com/WordPress-Coding-Standards/WordPress-Coding-Standards/wiki/Customizable-sniff-properties
+	-->
+	<config name="minimum_wp_version" value="7.0" />
+
+	<!--
+		Load WordPress VIP Go standards.
+		We do this first, since we don't trust them to disable rules that we want to use.
+		@see https://docs.wpvip.com/technical-references/vip-code-analysis-bot/phpcs-report/
+	-->
+	<rule ref="WordPress-VIP-Go">
+		<!-- Deprecated: @todo remove in PHPCS 4.0 -->
+		<exclude name="WordPressVIPMinimum.JS" />
+	</rule>
+	<rule ref="WordPress-Core">
+		<exclude name="Generic.Files.OneObjectStructurePerFile" />
+		<exclude name="Universal.Files.SeparateFunctionsFromOO" />
+	</rule>
+	<rule ref="WordPress-Docs" />
+	<rule ref="WordPress-Extra">
+		<exclude name="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedNamespaceFound" />
+		<exclude name="WordPress.NamingConventions.PrefixAllGlobals.ShortPrefixPassed" />
+		<exclude name="WordPress.Files.FileName" />
+		<exclude name="WordPress.WP.I18n.MissingArgDomain" />
+
+		<!-- Needed to typehint, see: https://github.com/WordPress/WordPress-Coding-Standards/issues/403 -->
+		<exclude name="Generic.Commenting.DocComment.MissingShort" />
+	</rule>
+
+	<!--
+		Load PHPCompatibility & PHPCompatibilityWP.
+		@see https://github.com/PHPCompatibility/PHPCompatibilityWP
+	-->
+	<rule ref="PHPCompatibilityWP" />
+
+	<!-- Check for superfluous whitespace. These get suppressed in VIP-Go. -->
+	<rule ref="Squiz.WhiteSpace.SuperfluousWhitespace">
+		<severity>5</severity>
+	</rule>
+	<rule ref="Squiz.WhiteSpace.SuperfluousWhitespace.EmptyLines">
+		<severity>5</severity>
+	</rule>
+	<rule ref="Squiz.WhiteSpace.SuperfluousWhitespace.EndLine">
+		<severity>5</severity>
+	</rule>
+	<rule ref="WordPress.WhiteSpace.ControlStructureSpacing">
+		<properties>
+			<property name="blank_line_check" value="true" />
+		</properties>
+	</rule>
+
+	<!-- Do not apply filename rules for unit tests. -->
+	<rule ref="WordPress.Files.FileName.NotHyphenatedLowercase">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.Files.FileName.InvalidClassFileName">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+
+	<!-- Plugin-specific rule configs. -->
+	<!--
+		The public hooks and constants start with dt_, which other code relies on. The sniff ignores
+		prefixes under four characters, so it can't check them.
+	-->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="Distributor" /><!-- Namespace -->
+				<element value="distributor" /><!-- Function and variable prefix -->
+			</property>
+		</properties>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound">
+		<severity>0</severity>
+	</rule>
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound">
+		<severity>0</severity>
+	</rule>
+	<!-- Templates are included inside a function, so their variables aren't global. -->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound">
+		<exclude-pattern>templates/*</exclude-pattern>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<!-- If flagged, remove the text-domain entirely. -->
+				<element value="distributor" />
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.Security.ValidatedSanitizedInput">
+		<properties>
+			<property name="customSanitizingFunctions" type="array">
+				<element value="distributor_sanitize_connection" /><!-- The plugin's own sanitizer for connections -->
+				<element value="wp_verify_nonce" /><!-- Nonces are compared character by character; sanitizing could "fix" a mismatch -->
+			</property>
+			<property name="customUnslashingSanitizingFunctions" type="array">
+				<element value="wp_verify_nonce" />
+			</property>
+		</properties>
+	</rule>
+
+	<!-- Capabilities come from post type objects and the dt_*_capabilities filters, which the sniff can't read. -->
+	<rule ref="WordPress.WP.Capabilities.Undetermined">
+		<severity>0</severity>
+	</rule>
+
+	<!-- Network connections read from and write to other sites in the network. -->
+	<rule ref="WordPressVIPMinimum.Functions.RestrictedFunctions.switch_to_blog_switch_to_blog">
+		<severity>0</severity>
+	</rule>
+
+	<!-- WordPress has cached these queries since 6.1. -->
+	<rule ref="WordPressVIPMinimum.Functions.RestrictedFunctions.get_posts_get_posts">
+		<severity>0</severity>
+	</rule>
+
+	<!-- The asset files and the autoloader build their paths from the plugin's own folder. -->
+	<rule ref="WordPressVIPMinimum.Files.IncludingFile.UsingVariable">
+		<severity>0</severity>
+	</rule>
+</ruleset>

@@ -4,6 +4,8 @@ node_modules
 vendor/*
 !vendor/yahnis-elsts
 !vendor/georgestephanis
+/tests/_output/*
+!/tests/_output/.gitkeep
 release/*
 dist/*
 lang/
