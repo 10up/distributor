@@ -1,4 +1,4 @@
-name: E2E Tests
+name: Test
 
 on:
   workflow_dispatch:
@@ -22,6 +22,62 @@ concurrency:
 permissions: {}
 
 jobs:
+  # Runs on the runner instead of in wp-env, which avoids pulling Docker images
+  # for every job.
+  phpunit:
+    name: PHPUnit / WP ${{ matrix.wp }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        wp: [ trunk, '7.2', '7.1', '7.0' ]
+        php: [ '8.2', '8.3', '8.4', '8.5' ]
+    env:
+      COMPOSER_CACHE: ${{ github.workspace }}/.composer-cache
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: phpunit-polyfills, composer:v2
+          coverage: none
+
+      - name: Set Composer cache directory
+        run: composer config -g cache-dir "$COMPOSER_CACHE"
+
+      - name: Cache Composer packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.COMPOSER_CACHE }}
+          key: composer-2-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            composer-2-
+
+      - name: Install dependencies
+        run: composer update -W
+
+      - name: Install WordPress
+        env:
+          WP_VERSION: ${{ matrix.wp }}
+        run: |
+          sudo /etc/init.d/mysql start
+          bash tests/bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 "$WP_VERSION"
+
+      - name: Run PHPUnit
+        env:
+          WP_TESTS_DIR: ${{ runner.temp }}/wordpress-tests-lib
+          WP_CORE_DIR: ${{ runner.temp }}/wordpress
+        run: ./vendor/bin/phpunit
+
   # The same package the stable branch gets (see build-stable.yml).
   build:
     name: Build release package
@@ -64,7 +120,7 @@ jobs:
           if-no-files-found: error
 
   e2e:
-    name: WP ${{ matrix.wp }} / PHP ${{ matrix.php }}
+    name: E2E / WP ${{ matrix.wp }} / PHP ${{ matrix.php }}
     needs: build
     runs-on: ubuntu-24.04
     permissions:
