@@ -8,7 +8,7 @@
 	convertWarningsToExceptions="true"
 	convertNoticesToExceptions="true"
 	convertDeprecationsToExceptions="true"
-	bootstrap="./tests/php-wp-integration/bootstrap.php"
+	bootstrap="./tests/bootstrap.php"
 	backupGlobals="false"
 	colors="true"
 	>
@@ -17,7 +17,7 @@
 	</php>
 	<testsuites>
 		<testsuite name='distributor-wp-integration-tests'>
-			<directory prefix="test_" suffix=".php">./tests/php-wp-integration/tests/</directory>
+			<directory prefix="test_" suffix=".php">./tests/Integration/</directory>
 		</testsuite>
 	</testsuites>
 </phpunit>

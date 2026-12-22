@@ -2,7 +2,7 @@
 /**
  * PHPUnit bootstrap file.
  *
- * @package Post_Content_Warnings
+ * @package distributor
  */
 
 $_distributor_wp_tests_directory = getenv( 'WP_TESTS_DIR' );
@@ -30,7 +30,7 @@ require_once "{$_distributor_wp_tests_directory}/includes/functions.php";
  * Manually load the plugin being tested.
  */
 function _distributor_tests_load_plugin() {
-	require dirname( __DIR__, 2 ) . '/distributor.php';
+	require dirname( __DIR__ ) . '/distributor.php';
 }
 
 tests_add_filter( 'muplugins_loaded', '_distributor_tests_load_plugin' );
@@ -40,6 +40,6 @@ tests_add_filter( 'pre_option_uploads_use_yearmonth_folders', '__return_zero' );
 require "{$_distributor_wp_tests_directory}/includes/bootstrap.php";
 
 // Test helpers depending on the plugin's classes.
-require __DIR__ . '/includes/class-test-external-connection.php';
-require __DIR__ . '/includes/class-test-internal-connection.php';
-require __DIR__ . '/includes/trait-rest-bridge.php';
+require __DIR__ . '/Integration/includes/class-test-external-connection.php';
+require __DIR__ . '/Integration/includes/class-test-internal-connection.php';
+require __DIR__ . '/Integration/includes/trait-rest-bridge.php';
