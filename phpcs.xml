@@ -35,7 +35,6 @@
 	<exclude-pattern>/lang/*</exclude-pattern>
 	<exclude-pattern>/asset/*</exclude-pattern>
 	<exclude-pattern>/tests/bin/*</exclude-pattern>
-	<exclude-pattern>/tests/cypress/*</exclude-pattern>
 	<exclude-pattern>/tests/e2e-plugins/*</exclude-pattern>
 	<exclude-pattern>/node_modules/*</exclude-pattern>
 	<exclude-pattern>/bin/*</exclude-pattern>
