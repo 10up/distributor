@@ -36,6 +36,12 @@ There are two connection types: `internal` and `external`.
 
 Please report security bugs found in the source code of the undefined plugin through the [Patchstack Vulnerability Disclosure  Program](https://patchstack.com/database/vdp/2198169c-4564-4fae-bc07-9e737721a9b2).  The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
 
+= Why is a custom post type showing as unable to push or pull? =
+
+For External Connections, a custom post type needs to be registered on both sites with the same name and with `show_in_rest => true`. It also needs to be publicly queryable on the external site (`public => true`, or `publicly_queryable => true`). Custom post types registered with ACF need the `Public` setting turned on. The user for the connection also needs permission to edit and publish that post type on the external site.
+
+The "Post types permissions" table on the connection screen shows the result from the external site. If you registered a post type or changed permissions after saving the connection, edit the connection and click `Update connection` to refresh it.
+
 == Upgrade Notice ==
 
 = 2.4.0 =

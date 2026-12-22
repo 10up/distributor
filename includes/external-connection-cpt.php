@@ -587,6 +587,13 @@ function meta_box_external_connection_details( $post ) {
 				<?php endforeach; ?>
 				</tbody>
 			</table>
+
+			<p class="description">
+				<?php esc_html_e( 'These values come from the external site and from the credentials entered above.', 'distributor' ); ?>
+				<?php esc_html_e( 'A post type shows No when the external site does not have a post type with the same name, when that post type is not publicly queryable, or when the connection user cannot edit and publish it.', 'distributor' ); ?>
+				<?php esc_html_e( 'Both sites also need the show_in_rest setting turned on for content to push and pull.', 'distributor' ); ?>
+				<?php esc_html_e( 'If you registered a post type after saving this connection, update the connection to refresh these values.', 'distributor' ); ?>
+			</p>
 		</div>
 	<?php endif; ?>
 

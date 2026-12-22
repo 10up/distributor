@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file, per [the Ke
 
 ## [Unreleased] - TBD
 
+### Changed
+- Explain why a post type can show as unable to push or pull in the External Connection "Post types permissions" table, and document the custom post type requirements.
+
 ## [2.4.0] - 2026-12-08
 **Note that this release bumps the PHP minimum supported version from 7.4 to 8.2 and the WordPress minimum supported version from 6.8 to 7.0.**
 
