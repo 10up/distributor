@@ -15,6 +15,7 @@ use function Distributor\Utils\post_args_allow_list;
 use function Distributor\Utils\set_media;
 use function Distributor\Utils\set_meta;
 use function Distributor\Utils\set_taxonomy_terms;
+use function Distributor\Utils\update_content_image_urls;
 
 /**
  * Integration tests for includes/utils.php
@@ -606,6 +607,104 @@ class Test_Utils extends WP_UnitTestCase {
 		$this->assertSame( $new_media->ID, (int) get_post_thumbnail_id( $post_id ), 'Post should use imported media ID for thumbnail.' );
 		$this->assertSame( $source_url, get_post_meta( $new_media->ID, 'dt_original_media_url', true ), 'Post meta should record original source URL.' );
 		$this->assertSame( '123', get_post_meta( $new_media->ID, 'dt_original_media_id', true ), 'Post meta should record original source ID.' );
+	}
+
+	/**
+	 * Test set media keeps backslashes in the media title, description and caption.
+	 *
+	 * @group Utils
+	 */
+	public function test_set_media_preserves_backslashes_in_media_fields() {
+		$post_id = self::$post_id;
+
+		$existing_media_id = $this->factory()->attachment->create_object(
+			'test-image.jpg',
+			$post_id,
+			array( 'post_mime_type' => 'image/jpeg' )
+		);
+		update_post_meta( $existing_media_id, 'dt_original_media_url', 'http://example.com/mediaitem.jpg' );
+
+		$media_item = array(
+			'id'          => 999,
+			'source_url'  => 'http://example.com/mediaitem.jpg',
+			'source_file' => '',
+			'featured'    => true,
+			'title'       => 'Title with a \ backslash',
+			'description' => array( 'raw' => 'Saved in C:\Users\example' ),
+			'caption'     => array( 'raw' => 'Caption with \n literal' ),
+		);
+
+		set_media( $post_id, array( $media_item ), array( 'use_filesystem' => false ) );
+
+		$updated_media = get_post( $existing_media_id );
+		$this->assertSame( 'Title with a \ backslash', $updated_media->post_title, 'Media title should keep backslashes.' );
+		$this->assertSame( 'Saved in C:\Users\example', $updated_media->post_content, 'Media description should keep backslashes.' );
+		$this->assertSame( 'Caption with \n literal', $updated_media->post_excerpt, 'Media caption should keep backslashes.' );
+	}
+
+	/**
+	 * Test updating image URLs keeps escaped characters in block attributes.
+	 *
+	 * Block attributes that contain HTML are stored with JSON unicode escapes,
+	 * for example `\u003c` for `<`. These must survive the content update.
+	 *
+	 * @group Utils
+	 */
+	public function test_update_content_image_urls_preserves_block_attribute_escapes() {
+		$image_id = $this->factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/test-image.jpg', self::$post_id );
+
+		$content = '<!-- wp:distributor-test/html-attribute {"html":"\u003cstrong\u003eBold\u003c/strong\u003e"} /-->' . "\n\n"
+			. '<!-- wp:image {"id":55,"sizeSlug":"full"} -->' . "\n"
+			. '<figure class="wp-block-image size-full"><img src="http://example.com/mediaitem.jpg" alt="" class="wp-image-55"/></figure>' . "\n"
+			. '<!-- /wp:image -->';
+
+		$post_id = wp_insert_post( wp_slash( array( 'post_content' => $content ) ) );
+		$this->assertStringContainsString( '"html":"\u003cstrong\u003eBold\u003c/strong\u003e"', get_post( $post_id )->post_content, 'Test post should be saved with its escapes.' );
+
+		update_content_image_urls(
+			$post_id,
+			array(
+				$image_id => array(
+					'id'         => 55,
+					'source_url' => 'http://example.com/mediaitem.jpg',
+				),
+			)
+		);
+
+		$updated_content = get_post( $post_id )->post_content;
+		$blocks          = parse_blocks( $updated_content );
+
+		$this->assertStringContainsString( '"id":' . $image_id, $updated_content, 'Image block should use the new image ID.' );
+		$this->assertStringContainsString( '"html":"\u003cstrong\u003eBold\u003c/strong\u003e"', $updated_content, 'Block attribute escapes should be kept.' );
+		$this->assertSame( '<strong>Bold</strong>', $blocks[0]['attrs']['html'], 'Block attribute should decode to the original HTML.' );
+	}
+
+	/**
+	 * Test updating image URLs keeps backslashes in classic editor content.
+	 *
+	 * @group Utils
+	 */
+	public function test_update_content_image_urls_preserves_backslashes_in_classic_content() {
+		$image_id = $this->factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/test-image.jpg', self::$post_id );
+
+		$content = '<p>Saved in C:\Users\example</p><img src="http://example.com/mediaitem.jpg" alt="" class="wp-image-55" />';
+
+		$post_id = wp_insert_post( wp_slash( array( 'post_content' => $content ) ) );
+
+		update_content_image_urls(
+			$post_id,
+			array(
+				$image_id => array(
+					'id'         => 55,
+					'source_url' => 'http://example.com/mediaitem.jpg',
+				),
+			)
+		);
+
+		$updated_content = get_post( $post_id )->post_content;
+
+		$this->assertStringContainsString( 'wp-image-' . $image_id, $updated_content, 'Image tag should use the new image ID.' );
+		$this->assertStringContainsString( '<p>Saved in C:\Users\example</p>', $updated_content, 'Backslashes should be kept.' );
 	}
 
 	/**
