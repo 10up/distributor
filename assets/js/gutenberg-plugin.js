@@ -5,7 +5,7 @@ import { select, useSelect } from '@wordpress/data';
 import { PluginDocumentSettingPanel } from '@wordpress/edit-post';
 import { __, _n, _x, sprintf } from '@wordpress/i18n';
 import { registerPlugin } from '@wordpress/plugins';
-import { useState } from '@wordpress/element';
+import { createInterpolateElement, useState } from '@wordpress/element';
 
 const { document, dt, dtGutenberg, MouseEvent } = window;
 
@@ -151,14 +151,16 @@ const RenderDistributedFrom = () => {
 					) }
 				</span>
 				<span id="distributed-data">
-					{ __( 'Updating the', 'distributor' ) }{ ' ' }
-					<a href={ dtGutenberg.postUrl }>
-						{ __( 'Original Content', 'distributor' ) }
-					</a>
-					{ ', ' }
-					{ __(
-						'will update this post automatically.',
-						'distributor'
+					{ createInterpolateElement(
+						/* translators: <a> is a link to the original content. */
+						__(
+							'Updating the <a>Original Content</a> will update this post automatically.',
+							'distributor'
+						),
+						{
+							// eslint-disable-next-line jsx-a11y/anchor-has-content -- The link text comes from the translation.
+							a: <a href={ dtGutenberg.postUrl } />,
+						}
 					) }
 				</span>
 				<span id="distributed-unlink" onClick={ openModal }> {/* eslint-disable-line */}
@@ -217,11 +219,17 @@ const RenderDistributedFrom = () => {
 				) }
 			</span>
 			<span id="distributed-data">
-				{ __( 'This post has been unlinked from the', 'distributor' ) }{ ' ' }
-				<a href={ dtGutenberg.postUrl }>
-					{ __( 'Original Content', 'distributor' ) }
-				</a>
-				{ '.' }
+				{ createInterpolateElement(
+					/* translators: <a> is a link to the original content. */
+					__(
+						'This post has been unlinked from the <a>Original Content</a>.',
+						'distributor'
+					),
+					{
+						// eslint-disable-next-line jsx-a11y/anchor-has-content -- The link text comes from the translation.
+						a: <a href={ dtGutenberg.postUrl } />,
+					}
+				) }
 			</span>
 			<span id="distributed-restorelink" onClick={ openModal }> {/* eslint-disable-line */}
 				<span className="dashicons dashicons-admin-links"></span>
@@ -239,13 +247,16 @@ const RenderDistributedFrom = () => {
 					overlayClassName="distributed-modal-overlay"
 				>
 					<span id="distributed-data">
-						{ __( 'Restoring the link to the', 'distributor' ) }{ ' ' }
-						<a href={ dtGutenberg.postUrl }>
-							{ __( 'Original Content', 'distributor' ) }
-						</a>{ ' ' }
-						{ __(
-							'will start updating this post automatically from the Original, overwriting current content.',
-							'distributor'
+						{ createInterpolateElement(
+							/* translators: <a> is a link to the original content. */
+							__(
+								'Restoring the link to the <a>Original Content</a> will start updating this post automatically from the Original, overwriting current content.',
+								'distributor'
+							),
+							{
+								// eslint-disable-next-line jsx-a11y/anchor-has-content -- The link text comes from the translation.
+								a: <a href={ dtGutenberg.postUrl } />,
+							}
 						) }
 					</span>
 					<div className="actions">

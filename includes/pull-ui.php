@@ -571,8 +571,9 @@ function dashboard() {
 						$term_slugs = wp_list_pluck( $taxonomy_data['items'], 'slug' );
 
 						// Set the taxonomy term to pull.
-						if ( isset( $_GET[ "pull_{$taxonomy}" ] ) && in_array( $_GET[ "pull_{$taxonomy}" ], $term_slugs, true ) ) {
-							$connection_now->pull_taxonomy_term[ $taxonomy ] = $_GET[ "pull_{$taxonomy}" ];
+						$term_slug = isset( $_GET[ "pull_{$taxonomy}" ] ) ? sanitize_title( wp_unslash( $_GET[ "pull_{$taxonomy}" ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
+						if ( in_array( $term_slug, $term_slugs, true ) ) {
+							$connection_now->pull_taxonomy_term[ $taxonomy ] = $term_slug;
 						} else {
 							$connection_now->pull_taxonomy_term[ $taxonomy ] = 'all';
 						}
@@ -629,7 +630,8 @@ function dashboard() {
 
 			<?php $connection_list_table->search_box( esc_html__( 'Search', 'distributor' ), 'post' ); ?>
 
-			<form id="posts-filter" class="status-<?php echo ( ! empty( $_GET['status'] ) ) ? esc_attr( $_GET['status'] ) : 'new'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.?>" method="get">
+			<?php $current_status = ! empty( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : 'new'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows. ?>
+			<form id="posts-filter" class="status-<?php echo esc_attr( $current_status ); ?>" method="get">
 				<?php if ( ! empty( $connection_list_table->connection_objects ) ) : ?>
 					<input type="hidden" name="connection_type" value="<?php echo esc_attr( $connection_type ); ?>">
 					<input type="hidden" name="connection_id" value="<?php echo esc_attr( $connection_id ); ?>">

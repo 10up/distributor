@@ -106,11 +106,7 @@ function update_notice( $plugin_file, $plugin_data, $status ) { // phpcs:ignore 
 	}
 	?>
 
-	<tr class="plugin-update-tr 
-	<?php
-	if ( $active ) :
-		?>
-		active<?php endif; ?>" id="distributor-update" >
+	<tr class="plugin-update-tr<?php echo $active ? ' active' : ''; ?>" id="distributor-update" >
 		<td colspan="4" class="plugin-update colspanchange">
 			<div class="update-message notice inline notice-warning notice-alt">
 				<p>
@@ -228,6 +224,21 @@ function override_author_byline_callback() {
 }
 
 /**
+ * Get the class that shows whether the license is valid
+ *
+ * @param array $settings Plugin settings.
+ * @since x.x.x
+ * @return string
+ */
+function get_license_class( $settings ) {
+	if ( null === $settings['valid_license'] ) {
+		return '';
+	}
+
+	return $settings['valid_license'] ? 'valid' : 'invalid';
+}
+
+/**
  * Output license key field and check current key
  *
  * @since 1.2
@@ -248,15 +259,7 @@ function license_key_callback() {
 		</div>
 	<?php endif; ?>
 
-	<div class="license-wrap 
-	<?php
-	if ( true === $settings['valid_license'] ) :
-		?>
-		valid
-		<?php
-elseif ( false === $settings['valid_license'] ) :
-	?>
-		invalid<?php endif; ?>">
+	<div class="license-wrap <?php echo esc_attr( get_license_class( $settings ) ); ?>">
 		<label class="screen-reader-text" for="dt_settings_email"><?php esc_html_e( 'Email', 'distributor' ); ?></label>
 		<input name="dt_settings[email]" type="email" placeholder="<?php esc_attr_e( 'Email', 'distributor' ); ?>" value="<?php echo esc_attr( $email ); ?>" id="dt_settings_email">
 
@@ -396,15 +399,7 @@ function network_settings_screen() {
 							</div>
 						<?php endif; ?>
 
-						<div class="license-wrap 
-						<?php
-						if ( true === $settings['valid_license'] ) :
-							?>
-							valid
-							<?php
-elseif ( false === $settings['valid_license'] ) :
-	?>
-							invalid<?php endif; ?>">
+						<div class="license-wrap <?php echo esc_attr( get_license_class( $settings ) ); ?>">
 							<input name="dt_settings[email]" type="email" placeholder="<?php esc_attr_e( 'Email', 'distributor' ); ?>" value="<?php echo esc_attr( $email ); ?>"> <input name="dt_settings[license_key]" type="text" placeholder="<?php esc_attr_e( 'Registration Key', 'distributor' ); ?>" value="<?php echo esc_attr( $license_key ); ?>">
 						</div>
 

@@ -376,9 +376,11 @@ function checkConnections() {
 					endpointResult.appendChild( suggestion );
 
 					speak(
-						`${ __( 'Did you mean:', 'distributor' ) } ${
+						sprintf(
+							/* translators: %s: Suggested REST API URL. */
+							__( 'Did you mean: %s', 'distributor' ),
 							response.data.endpoint_suggestion
-						}`,
+						),
 						'polite'
 					);
 				} else if ( response.data.errors.no_distributor ) {

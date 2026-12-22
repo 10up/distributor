@@ -1433,8 +1433,7 @@ function process_media( $url, $post_id, $args = array() ) {
 	}
 
 	// Make sure we clean up.
-	//phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_unlink
-	@unlink( $file_array['tmp_name'] );
+	wp_delete_file( $file_array['tmp_name'] );
 
 	if ( $save_source_file_path ) {
 		update_post_meta( $result, 'dt_original_file_path', sanitize_text_field( $source_file ) );

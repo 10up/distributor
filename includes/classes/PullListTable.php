@@ -483,7 +483,7 @@ class PullListTable extends \WP_List_Table {
 		);
 
 		if ( ! empty( $_GET['s'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
-			$remote_get_args['s'] = rawurlencode( $_GET['s'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
+			$remote_get_args['s'] = rawurlencode( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		}
 
 		// Add taxonomy filters to the remote get arguments.
