@@ -1201,7 +1201,7 @@ function set_media( $post_id, $media, $args = [] ) {
 			set_meta( $image_id, $media_item['meta'] );
 		}
 
-		// Transfer post properties. wp_update_post() expects slashed data.
+		// Transfer post properties.
 		wp_update_post(
 			wp_slash(
 				[
@@ -1609,7 +1609,7 @@ function update_content_image_urls( int $post_id, array $images ) {
 		return;
 	}
 
-	// Update the post content. wp_update_post() expects slashed data.
+	// Update the post content.
 	wp_update_post(
 		wp_slash(
 			[
