@@ -45,13 +45,14 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Output the credentials form.
 	 *
-	 * @param  array $args Array of creds.
+	 * @param  array<mixed> $args Array of creds.
 	 * @since  1.1.0
+	 * @return void
 	 */
 	public static function credentials_form( $args = array() ) {
 
 		// Check if we need to display the form, or request a token?
-		$code = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : false; // @codingStandardsIgnoreLine Nonce not required.
+		$code = isset( $_GET['code'] ) ? sanitize_text_field( wp_unslash( $_GET['code'] ) ) : false; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- WordPress.com sends the user back here with the code.
 
 		/**
 		 * A code is present as a query parameter in the URL when the user has authorized the connection
@@ -81,10 +82,10 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 		// Calculate the redirect_uri to use for authorization (the current admin url & query vars).
 		$redirect_uri                   = esc_url(
 			( is_ssl() ? 'https://' : 'http://' ) .
-			sanitize_text_field( isset( $_SERVER['HTTP_HOST'] ) ? $_SERVER['HTTP_HOST'] : '' ) . // Input var okay. WPCS: CSRF ok.
-			sanitize_text_field( isset( $_SERVER['SCRIPT_NAME'] ) ? $_SERVER['SCRIPT_NAME'] : '' ) . // WPCS: input var ok.
+			sanitize_text_field( isset( $_SERVER['HTTP_HOST'] ) ? wp_unslash( $_SERVER['HTTP_HOST'] ) : '' ) . // Input var okay. WPCS: CSRF ok.
+			sanitize_text_field( isset( $_SERVER['SCRIPT_NAME'] ) ? wp_unslash( $_SERVER['SCRIPT_NAME'] ) : '' ) . // WPCS: input var ok.
 			'?' .
-			sanitize_text_field( isset( $_SERVER['QUERY_STRING'] ) ? $_SERVER['QUERY_STRING'] : '' ) // WPCS: input var ok.
+			sanitize_text_field( isset( $_SERVER['QUERY_STRING'] ) ? wp_unslash( $_SERVER['QUERY_STRING'] ) : '' ) // WPCS: input var ok.
 		);
 		$args[ self::API_REDIRECT_URI ] = $redirect_uri;
 
@@ -141,9 +142,8 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 
 			// Render the credentials fields.
 			self::credentials_partial( $args, $adding_new_connection );
-
 		} else {
-			// The connection is already authorized and we have a valid token. Show the green connection status and
+			// The connection is already authorized and we have a valid token. Show the green connection status.
 			?>
 		<div id="message" class="oauth-connection-established"><p><span class="message-header">&#10003 <?php esc_html_e( 'Connection Authorized', 'distributor' ); ?></span><br/><a id="oauth-authentication-change-credentials" href="#"><?php esc_html_e( 'Change credentials.', 'distributor' ); ?></a></p></div>
 			<?php
@@ -164,8 +164,9 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Helper function to output the credentials section of the authorization form.
 	 *
-	 * @param array   $args        The authentication arguments.
-	 * @param boolean $hidden      Should the entire section be hidden?
+	 * @param array<mixed> $args        The authentication arguments.
+	 * @param boolean      $hidden      Whether to hide the entire section.
+	 * @return void
 	 */
 	public static function credentials_partial( $args, $hidden = false ) {
 
@@ -218,7 +219,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	 * Helper function gets all options.
 	 *
 	 * @since  1.2
-	 * @return  bool|string
+	 * @return array<string, mixed>|string|false
 	 */
 	public static function get_authentication_options() {
 		global $post;
@@ -235,6 +236,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	 * @param  string $key Key to set.
 	 * @param  string $value Value to set.
 	 * @since  1.2
+	 * @return void
 	 */
 	public static function set_authentication_option_by_key( $key, $value ) {
 		global $post;
@@ -250,9 +252,9 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Prepare credentials saving.
 	 *
-	 * @param  array $args Array of creds.
+	 * @param  array<mixed> $args Array of creds.
 	 * @since  1.1.0
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public static function prepare_credentials( $args ) {
 		$auth = array();
@@ -285,9 +287,10 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	 *
 	 * If the credentials are new, start the authorization process.
 	 *
-	 * @param int   $external_connection_id External connection ID.
-	 * @param array $args Array of creds to store.
+	 * @param int          $external_connection_id External connection ID.
+	 * @param array<mixed> $args Array of creds to store.
 	 * @since 1.1.0
+	 * @return void
 	 */
 	public static function store_credentials( $external_connection_id, $args ) {
 
@@ -322,10 +325,10 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Add the Bearer: {Token} authorization header for get requests.
 	 *
-	 * @param  array $args Array of creds to format.
-	 * @param  array $context Current context.
+	 * @param  array<mixed> $args Array of creds to format.
+	 * @param  array<mixed> $context Current context.
 	 * @since  1.1.0
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function format_get_args( $args = array(), $context = array() ) {
 		$saved_access_token = isset( $this->{self::ACCESS_TOKEN_KEY} ) ?
@@ -344,10 +347,10 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Add the Bearer: {Token} authorization header for post requests.
 	 *
-	 * @param  array $args Array of creds to format.
-	 * @param  array $context Current context.
+	 * @param  array<mixed> $args Array of creds to format.
+	 * @param  array<mixed> $context Current context.
 	 * @since  1.1.0
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function format_post_args( $args, $context = array() ) {
 		$saved_access_token = isset( $this->{self::ACCESS_TOKEN_KEY} ) ?
@@ -367,6 +370,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	 *
 	 * @param  string $code Code used to fetch access token.
 	 * @since 1.1.0
+	 * @return bool Whether the token was saved.
 	 */
 	public static function fetch_access_token( $code ) {
 		global $post;
@@ -425,7 +429,6 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 			// Success! Store the token.
 			self::set_authentication_option_by_key( self::ACCESS_TOKEN_KEY, $auth->access_token );
 			return true;
-
 		} catch ( \Exception $ex ) {
 			self::log_authentication_error( ' fetch_access_token() Failed -- ' . $ex->getMessage() );
 			return false;
@@ -435,7 +438,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 	/**
 	 * Begin the authorization process which retrieves an authorization code.
 	 *
-	 * @param  array $options Array of options.
+	 * @param  array<mixed> $options Array of options.
 	 * @since 1.1.0
 	 * @return  bool|string
 	 */
@@ -448,7 +451,6 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 			return false;
 		}
 		try {
-
 			$args = array(
 				'response_type' => 'code',
 				'scope'         => 'global',
@@ -471,9 +473,7 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 			// Redirect to the wordpress.com oauth authorize URL (https://public-api.wordpress.com/oauth2/authorize).
 			wp_safe_redirect( esc_url_raw( $authorize_url ) );
 			exit;
-
 		} catch ( \Exception $ex ) {
-
 			self::log_authentication_error( ' fetch_access_token() Failed -- ' . $ex->getMessage() );
 			return false;
 		}
@@ -511,15 +511,12 @@ class WordPressDotcomOauth2Authentication extends Authentication {
 		 * Recommended function is vip_safe_wp_remote_get() but since it has a max timeout of 3 secs which
 		 * is not feasible since the token check response time can be greater than 3 secs.
 		 */
-		// @codingStandardsIgnoreStart
-		$args = array(
-			'timeout' => 500,
+		$args     = array(
+			'timeout' => 500, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- The token check can take longer than three seconds.
 		);
-		$response = wp_remote_get( esc_url_raw( self::VALIDATE_TOKEN_URL ) . '?' . $params, $args );
-		// @codingStandardsIgnoreEnd
+		$response = wp_remote_get( esc_url_raw( self::VALIDATE_TOKEN_URL ) . '?' . $params, $args ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get -- See above.
 
 		if ( is_wp_error( $response ) ) {
-
 			self::log_authentication_error( 'Failed to validate token giving error ' . $response->get_error_message() );
 			++$count;
 			if ( $count <= 3 ) {

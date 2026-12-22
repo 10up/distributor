@@ -69,10 +69,11 @@ abstract class ExternalConnection extends Connection {
 	 *
 	 * This let's us grab all the IDs of posts we've PULLED from a given connection
 	 *
-	 * @param array   $item_id_mappings Mapping array to store; key = origin post ID, value = new post ID.
-	 * @param int     $connection_id Connection ID.
-	 * @param boolean $overwrite Whether to overwrite the sync log for this connection. Default false.
+	 * @param array<int, int|false> $item_id_mappings Mapping array to store; key = origin post ID, value = new post ID.
+	 * @param int                   $connection_id Connection ID.
+	 * @param boolean               $overwrite Whether to overwrite the sync log for this connection. Default false.
 	 * @since 0.8
+	 * @return void
 	 */
 	public function log_sync( array $item_id_mappings, $connection_id = 0, $overwrite = false ) {
 		$connection_id = 0 === $connection_id ? $this->id : $connection_id;
@@ -100,7 +101,7 @@ abstract class ExternalConnection extends Connection {
 		 *
 		 * @param array  $item_id_mappings Item ID mappings.
 		 * @param array  $sync_log         The sync log
-		 * @param object $this             The current connection class.
+		 * @param object $connection             The current connection class.
 		 */
 		do_action( 'dt_log_sync', $item_id_mappings, $sync_log, $this );
 	}
@@ -109,7 +110,7 @@ abstract class ExternalConnection extends Connection {
 	 * Return the sync log for a specific connection
 	 *
 	 * @param int $connection_id Connection ID.
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function get_sync_log( $connection_id = 0 ) {
 		$connection_id = 0 === $connection_id ? $this->id : $connection_id;
@@ -117,7 +118,7 @@ abstract class ExternalConnection extends Connection {
 		$sync_log = get_post_meta( $connection_id, 'dt_sync_log', true );
 
 		if ( empty( $sync_log ) ) {
-			$sync_log = [];
+			$sync_log = array();
 		}
 
 		return $sync_log;
@@ -127,16 +128,16 @@ abstract class ExternalConnection extends Connection {
 	 * Check push/pull connections for the external connection
 	 *
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	abstract public function check_connections();
 
 	/**
 	 * This is a static factory method for initializing an external connection
 	 *
-	 * @param  int|WP_Post $external_connection External connection reference.
+	 * @param  int|\WP_Post $external_connection External connection reference.
 	 * @since  0.8
-	 * @return Connection
+	 * @return ExternalConnection|\WP_Error
 	 */
 	public static function instantiate( $external_connection ) {
 		$external_connection_id = $external_connection;
@@ -167,7 +168,8 @@ abstract class ExternalConnection extends Connection {
 
 		$connection_class = $connections[ $type ];
 
-		$auth_handler = new $connection_class::$auth_handler_class( $auth );
+		$auth_handler_class = $connection_class::$auth_handler_class;
+		$auth_handler       = new $auth_handler_class( $auth );
 
 		return new $connection_class( $name, $url, $external_connection_id, $auth_handler );
 	}

@@ -3,12 +3,9 @@ name: Test
 on:
   workflow_dispatch:
   push:
-    branches:
-      - develop
-      - trunk
+    branches: [ develop, trunk ]
   pull_request:
-    branches:
-      - develop
+    types: [ opened, synchronize, reopened ]
 
 # Cancels all previous workflow runs for pull requests that have not completed.
 concurrency:
@@ -22,11 +19,133 @@ concurrency:
 permissions: {}
 
 jobs:
+  # PHP coding standards, including PHP compatibility (phpcs.xml.dist).
+  # Violations are reported inline with annotations.
+  phpcs:
+    name: PHPCS
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The plugin's minimum PHP.
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.2'
+          coverage: none
+          tools: cs2pr
+
+      # Clears the PHPCS cache at least once a week.
+      - name: Get last Monday's date
+        id: get-date
+        run: echo "date=$(/bin/date -u --date='last Mon' "+%F")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache PHPCS scan cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tests/_output/phpcs-cache.json
+          key: ${{ runner.os }}-date-${{ steps.get-date.outputs.date }}-phpcs-cache-${{ hashFiles('composer.lock', 'phpcs.xml.dist') }}
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+
+      - name: Run PHPCS
+        id: phpcs
+        run: composer lint -- --report-full --report-checkstyle=./tests/_output/phpcs-report.xml
+
+      - name: Show PHPCS results in PR
+        if: ${{ always() && steps.phpcs.outcome == 'failure' }}
+        run: cs2pr ./tests/_output/phpcs-report.xml
+
+  # PHP static analysis.
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The plugin's minimum PHP.
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.2'
+          coverage: none
+          tools: cs2pr
+
+      # Clears the PHPStan result cache at least once a week.
+      - name: Get last Monday's date
+        id: get-date
+        run: echo "date=$(/bin/date -u --date='last Mon' "+%F")" >> "$GITHUB_OUTPUT"
+
+      - name: Restore PHPStan result cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tests/_output/phpstan # tmpDir in phpstan.neon.dist.
+          key: phpstan-result-cache-${{ runner.os }}-date-${{ steps.get-date.outputs.date }}-${{ github.run_id }}
+          restore-keys: |
+            phpstan-result-cache-${{ runner.os }}-date-${{ steps.get-date.outputs.date }}-
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+
+      - name: Run PHPStan
+        run: composer phpstan -- --no-progress --error-format=checkstyle | cs2pr
+
+      - name: Save PHPStan result cache
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ !cancelled() }}
+        with:
+          path: tests/_output/phpstan
+          key: phpstan-result-cache-${{ runner.os }}-date-${{ steps.get-date.outputs.date }}-${{ github.run_id }}
+
+  # JavaScript and CSS coding standards.
+  eslint:
+    name: ESLint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint:js
+
+      - name: Run Stylelint
+        run: npm run lint:css
+
   # Runs on the runner instead of in wp-env, which avoids pulling Docker images
   # for every job.
   phpunit:
     name: PHPUnit / WP ${{ matrix.wp }} / PHP ${{ matrix.php }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     timeout-minutes: 15
@@ -39,7 +158,7 @@ jobs:
       COMPOSER_CACHE: ${{ github.workspace }}/.composer-cache
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -69,7 +188,7 @@ jobs:
         env:
           WP_VERSION: ${{ matrix.wp }}
         run: |
-          sudo /etc/init.d/mysql start
+          sudo systemctl start mysql.service
           bash tests/bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 "$WP_VERSION"
 
       - name: Run PHPUnit
@@ -78,51 +197,17 @@ jobs:
           WP_CORE_DIR: ${{ runner.temp }}/wordpress
         run: ./vendor/bin/phpunit
 
-  # The same package the stable branch gets (see build-stable.yml).
+  # The release package (.distignore), as build-stable.yml builds it.
   build:
-    name: Build release package
-    runs-on: ubuntu-24.04
+    name: Build plugin zip
     permissions:
       contents: read
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: '.nvmrc'
-          cache: npm
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
-        with:
-          php-version: '8.2'
-          tools: composer:v2, wp
-          coverage: none
-
-      - name: Install and build
-        run: |
-          composer install --no-dev
-          npm ci
-          npm run release
-
-      - name: Upload release package
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-package
-          path: release
-          include-hidden-files: true
-          retention-days: 1
-          if-no-files-found: error
+    uses: ./.github/workflows/build-plugin-zip.yml
 
   e2e:
     name: E2E / WP ${{ matrix.wp }} / PHP ${{ matrix.php }}
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     timeout-minutes: 40
@@ -140,7 +225,7 @@ jobs:
       WP_ENV_CORE: ${{ matrix.wp == 'trunk' && 'WordPress/WordPress#master' || format( 'https://wordpress.org/wordpress-{0}.zip', matrix.wp ) }}
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -148,7 +233,7 @@ jobs:
       - name: Download release package
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-package
+          name: ${{ github.event.repository.name }}
           path: release/distributor
 
       # Run the tests against the package instead of the checkout.

@@ -9,10 +9,15 @@ namespace Distributor\Settings;
 
 use Distributor\Utils;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup settings
  *
  * @since 1.0
+ * @return void
  */
 function setup() {
 	add_action(
@@ -42,6 +47,7 @@ function setup() {
  * Properly style plugin update row for Distributor
  *
  * @since 1.2
+ * @return void
  */
 function plugin_update_styles() {
 	global $pagenow;
@@ -81,6 +87,7 @@ function plugin_update_styles() {
  * @param  string $plugin_data Plugin data.
  * @param  string $status Plugin status.
  * @since  1.2
+ * @return void
  */
 function update_notice( $plugin_file, $plugin_data, $status ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- back compat.
 	if ( DT_PLUGIN_FILE !== $plugin_file ) {
@@ -106,7 +113,7 @@ function update_notice( $plugin_file, $plugin_data, $status ) { // phpcs:ignore 
 	}
 	?>
 
-	<tr class="plugin-update-tr <?php if ( $active ) : ?>active<?php endif; ?>" id="distributor-update" >
+	<tr class="plugin-update-tr<?php echo $active ? ' active' : ''; ?>" id="distributor-update" >
 		<td colspan="4" class="plugin-update colspanchange">
 			<div class="update-message notice inline notice-warning notice-alt">
 				<p>
@@ -123,6 +130,7 @@ function update_notice( $plugin_file, $plugin_data, $status ) { // phpcs:ignore 
  * Maybe show license or dev version notice
  *
  * @since 1.2
+ * @return void
  */
 function maybe_notice() {
 	$parent_base = get_current_screen()->parent_base;
@@ -138,7 +146,7 @@ function maybe_notice() {
 			</div>
 			<?php
 		} else {
-			// Don't bother with the registration notice if this is a dev version
+			// Don't bother with the registration notice if this is a dev version.
 			if ( DT_IS_NETWORK ) {
 				$settings = Utils\get_network_settings();
 			} else {
@@ -169,9 +177,10 @@ function maybe_notice() {
  *
  * @param  string $hook WP hook.
  * @since  1.2
+ * @return void
  */
 function admin_enqueue_scripts( $hook ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- back compat.
-	if ( ! empty( $_GET['page'] ) && 'distributor-settings' === $_GET['page'] ) { // @codingStandardsIgnoreLine Nonce not required.
+	if ( ! empty( $_GET['page'] ) && 'distributor-settings' === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		$asset_file = DT_PLUGIN_PATH . '/dist/js/admin-settings-css.min.asset.php';
 		// Fallback asset data.
 		$asset_data = array(
@@ -189,9 +198,10 @@ function admin_enqueue_scripts( $hook ) { // phpcs:ignore Generic.CodeAnalysis.U
  * Register setting fields and sections
  *
  * @since  1.0
+ * @return void
  */
 function setup_fields_sections() {
-	add_settings_section( 'dt-section-1', '', '', 'distributor' );
+	add_settings_section( 'dt-section-1', '', '__return_false', 'distributor' );
 
 	add_settings_field( 'override_author_byline', esc_html__( 'Override Author Byline', 'distributor' ), __NAMESPACE__ . '\override_author_byline_callback', 'distributor', 'dt-section-1' );
 
@@ -206,6 +216,7 @@ function setup_fields_sections() {
  * Output replace distributed author settings field
  *
  * @since 1.0
+ * @return void
  */
 function override_author_byline_callback() {
 
@@ -224,9 +235,25 @@ function override_author_byline_callback() {
 }
 
 /**
+ * Get the class that shows whether the license is valid
+ *
+ * @param array<mixed> $settings Plugin settings.
+ * @since x.x.x
+ * @return string
+ */
+function get_license_class( $settings ) {
+	if ( null === $settings['valid_license'] ) {
+		return '';
+	}
+
+	return $settings['valid_license'] ? 'valid' : 'invalid';
+}
+
+/**
  * Output license key field and check current key
  *
  * @since 1.2
+ * @return void
  */
 function license_key_callback() {
 
@@ -244,7 +271,7 @@ function license_key_callback() {
 		</div>
 	<?php endif; ?>
 
-	<div class="license-wrap <?php if ( true === $settings['valid_license'] ) : ?>valid<?php elseif ( false === $settings['valid_license'] ) : ?>invalid<?php endif; ?>">
+	<div class="license-wrap <?php echo esc_attr( get_license_class( $settings ) ); ?>">
 		<label class="screen-reader-text" for="dt_settings_email"><?php esc_html_e( 'Email', 'distributor' ); ?></label>
 		<input name="dt_settings[email]" type="email" placeholder="<?php esc_attr_e( 'Email', 'distributor' ); ?>" value="<?php echo esc_attr( $email ); ?>" id="dt_settings_email">
 
@@ -264,6 +291,7 @@ function license_key_callback() {
  * Output media handling options.
  *
  * @since 1.3.0
+ * @return void
  */
 function media_handling_callback() {
 	$settings = Utils\get_settings();
@@ -289,6 +317,7 @@ function media_handling_callback() {
  * Register settings for options table
  *
  * @since  1.0
+ * @return void
  */
 function register_settings() {
 	register_setting( 'dt_settings', 'dt_settings', __NAMESPACE__ . '\sanitize_settings' );
@@ -298,6 +327,7 @@ function register_settings() {
  * Output setting menu option
  *
  * @since  1.0
+ * @return void
  */
 function admin_menu() {
 	add_submenu_page( 'distributor', esc_html__( 'Settings', 'distributor' ), esc_html__( 'Settings', 'distributor' ), 'manage_options', 'distributor-settings', __NAMESPACE__ . '\settings_screen' );
@@ -307,6 +337,7 @@ function admin_menu() {
  * Output network setting menu option
  *
  * @since  1.2
+ * @return void
  */
 function network_admin_menu() {
 	add_menu_page( 'Distributor', 'Distributor', 'manage_options', 'distributor-settings', __NAMESPACE__ . '\network_settings_screen', Utils\get_admin_icon() );
@@ -316,6 +347,7 @@ function network_admin_menu() {
  * Output setting screen
  *
  * @since  1.0
+ * @return void
  */
 function settings_screen() {
 	?>
@@ -346,6 +378,7 @@ function settings_screen() {
  * Output network settings
  *
  * @since  1.2
+ * @return void
  */
 function network_settings_screen() {
 	$settings = Utils\get_network_settings();
@@ -384,7 +417,7 @@ function network_settings_screen() {
 							</div>
 						<?php endif; ?>
 
-						<div class="license-wrap <?php if ( true === $settings['valid_license'] ) : ?>valid<?php elseif ( false === $settings['valid_license'] ) : ?>invalid<?php endif; ?>">
+						<div class="license-wrap <?php echo esc_attr( get_license_class( $settings ) ); ?>">
 							<input name="dt_settings[email]" type="email" placeholder="<?php esc_attr_e( 'Email', 'distributor' ); ?>" value="<?php echo esc_attr( $email ); ?>"> <input name="dt_settings[license_key]" type="text" placeholder="<?php esc_attr_e( 'Registration Key', 'distributor' ); ?>" value="<?php echo esc_attr( $license_key ); ?>">
 						</div>
 
@@ -410,6 +443,7 @@ function network_settings_screen() {
  * Save network settings
  *
  * @since 1.2
+ * @return void
  */
 function handle_network_settings() {
 	if ( empty( $_POST['dt_network_settings'] ) ) {
@@ -427,11 +461,11 @@ function handle_network_settings() {
 	$new_settings = Utils\get_network_settings();
 
 	if ( isset( $_POST['dt_settings']['license_key'] ) ) {
-		$new_settings['license_key'] = sanitize_text_field( $_POST['dt_settings']['license_key'] );
+		$new_settings['license_key'] = sanitize_text_field( wp_unslash( $_POST['dt_settings']['license_key'] ) );
 	}
 
 	if ( isset( $_POST['dt_settings']['email'] ) ) {
-		$new_settings['email'] = sanitize_text_field( $_POST['dt_settings']['email'] );
+		$new_settings['email'] = sanitize_text_field( wp_unslash( $_POST['dt_settings']['email'] ) );
 	}
 
 	if ( ! empty( $_POST['dt_settings']['email'] ) && ! empty( $_POST['dt_settings']['license_key'] ) ) {
@@ -456,6 +490,7 @@ function handle_network_settings() {
  * @since 2.0.0
  *
  * @param int $post_id Post ID.
+ * @return void
  */
 function clean_dt_post_cache( int $post_id ) {
 	$cache_keys = array(
@@ -475,8 +510,9 @@ function clean_dt_post_cache( int $post_id ) {
 /**
  * Sanitize settings for DB
  *
- * @param  array $settings Array of settings.
+ * @param  array<mixed> $settings Array of settings.
  * @since  1.0
+ * @return array<string, mixed>
  */
 function sanitize_settings( $settings ) {
 	$new_settings = Utils\get_settings();

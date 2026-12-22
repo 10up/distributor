@@ -14,6 +14,10 @@ namespace Distributor;
 
 use YahnisElsts\PluginUpdateChecker\v6p0\PucFactory;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * PSR-4 autoloading
  */
@@ -65,7 +69,7 @@ add_filter(
 /**
  * Global registry for distributor data.
  *
- * @var array
+ * @var array<mixed>
 */
 global $distributor_registered_data;
 
@@ -144,26 +148,27 @@ if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v6p0\\PucFactory' ) ) {
 	/**
 	 * Enable updates if we have a valid license
 	 */
-	$valid_license = false;
+	$distributor_valid_license = false;
 
 	if ( ! DT_IS_NETWORK ) {
-		$valid_license = \Distributor\Utils\get_settings()['valid_license'];
+		$distributor_valid_license = \Distributor\Utils\get_settings()['valid_license'];
 	} else {
-		$valid_license = \Distributor\Utils\get_network_settings()['valid_license'];
+		$distributor_valid_license = \Distributor\Utils\get_network_settings()['valid_license'];
 	}
 
-	if ( $valid_license ) {
-		// @codingStandardsIgnoreStart
-		$updateChecker = PucFactory::buildUpdateChecker(
+	if ( $distributor_valid_license ) {
+		$distributor_update_checker = PucFactory::buildUpdateChecker(
 			'https://github.com/10up/distributor/',
 			DT_PLUGIN_FULL_FILE,
 			'distributor'
 		);
 
-		$updateChecker->getVcsApi()->enableReleaseAssets();
+		/** @var \YahnisElsts\PluginUpdateChecker\v6p0\Vcs\GitHubApi $distributor_vcs_api */
+		$distributor_vcs_api = $distributor_update_checker->getVcsApi();
+		$distributor_vcs_api->enableReleaseAssets();
 
-		$updateChecker->addResultFilter(
-			function( $plugin_info, $http_response = null ) {
+		$distributor_update_checker->addResultFilter(
+			function ( $plugin_info ) {
 				$plugin_info->icons = array(
 					'svg' => plugins_url( '/assets/img/icon.svg', __DIR__ ),
 				);
@@ -173,15 +178,17 @@ if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v6p0\\PucFactory' ) ) {
 
 		add_filter(
 			'pre_set_site_transient_update_plugins',
-			function( $transient ) use ( $updateChecker ) {
-				$update = $updateChecker->getUpdate();
+			function ( $transient ) use ( $distributor_update_checker ) {
+				/** @var \YahnisElsts\PluginUpdateChecker\v6p0\Plugin\Update|null $update */
+				$update = $distributor_update_checker->getUpdate();
 
 				if ( $update ) {
 					// Update is available.
 					$transient->response[ $update->filename ] = $update->toWpFormat();
 				} else {
 					// No update is available.
-					$update = $updateChecker->getUpdateState()->getUpdate();
+					/** @var \YahnisElsts\PluginUpdateChecker\v6p0\Plugin\Update|null $update */
+					$update = $distributor_update_checker->getUpdateState()->getUpdate();
 					// Adding the plugin info to the `no_update` property is required
 					// for the enable/disable auto-updates links to correctly appear in UI.
 					if ( $update ) {
@@ -192,7 +199,6 @@ if ( class_exists( '\\YahnisElsts\\PluginUpdateChecker\\v6p0\\PucFactory' ) ) {
 				return $transient;
 			}
 		);
-		// @codingStandardsIgnoreEnd
 	}
 }
 
@@ -210,7 +216,7 @@ add_action(
 			 *
 			 * @since 1.0.0
 			 *
-			 * @param bool true Whether the network connection should be enabled.
+			 * @param bool $enabled Whether the network connection should be enabled.
 			 *
 			 * @return bool Whether the network connection should be enabled.
 			 */
@@ -218,7 +224,6 @@ add_action(
 		) {
 			\Distributor\Connections::factory()->register( '\Distributor\InternalConnections\NetworkSiteConnection' );
 		}
-		load_plugin_textdomain( 'distributor', false, basename( dirname( DT_PLUGIN_FULL_FILE ) ) . '/lang' );
 	},
 	1
 );
@@ -228,6 +233,7 @@ add_action(
  * Add a deactivation modal when deactivating the plugin.
  *
  * @since 2.3.0
+ * @return void
  */
 function register_deactivation_modal() {
 	// Exit if deactivating plugin from sub site.
@@ -252,41 +258,41 @@ function register_deactivation_modal() {
 		}
 	);
 
-	$modal_title                   = wp_json_encode( __( 'Distributor Deactivation', 'distributor' ) );
-	$modal_button_title_deactivate = wp_json_encode( __( 'Deactivate', 'distributor' ) );
-	$modal_button_title_cancel     = wp_json_encode( __( 'Cancel', 'distributor' ) );
-	$script                        = <<<EOD
-			jQuery(document).ready(function($) {
-				const deactivateButton = jQuery('#deactivate-distributor');
-				deactivateButton.on( 'click', function() {
+	$script = sprintf(
+		'jQuery(document).ready(function($) {
+				const deactivateButton = jQuery("#deactivate-distributor");
+				deactivateButton.on( "click", function() {
 					$("#my-modal").dialog({
 						modal: true,
-						title: $modal_title,
+						title: %1$s,
 						width: 550,
 						buttons: [
 							{
-								text: $modal_button_title_cancel,
+								text: %2$s,
 								class: "button-secondary",
 								click: function() {
 									$(this).dialog("close");
 								}
 							},
 							{
-								text:$modal_button_title_deactivate,
-								class: 'button-primary',
+								text:%3$s,
+								class: "button-primary",
 								click: function() {
 									$(this).dialog("close");
-									window.location.assign(deactivateButton.attr('href'));
+									window.location.assign(deactivateButton.attr("href"));
 								},
-								style: 'margin-left: 10px;'
+								style: "margin-left: 10px;"
 							}
 						]
 					});
 
 					return false;
 				});
-			});
-EOD;
+			});',
+		wp_json_encode( __( 'Distributor Deactivation', 'distributor' ) ),
+		wp_json_encode( __( 'Cancel', 'distributor' ) ),
+		wp_json_encode( __( 'Deactivate', 'distributor' ) )
+	);
 
 	wp_add_inline_script( 'jquery-ui-dialog', $script );
 }

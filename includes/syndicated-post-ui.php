@@ -10,10 +10,15 @@ namespace Distributor\SyndicatedPostUI;
 use Distributor\EnqueueScript;
 use Distributor\Utils;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup actions and filters
  *
  * @since 0.8
+ * @return void
  */
 function setup() {
 	add_action(
@@ -41,6 +46,7 @@ function setup() {
  * Setup custom admin columns
  *
  * @since 1.0
+ * @return void
  */
 function setup_columns() {
 	$post_types = \Distributor\Utils\distributable_post_types();
@@ -55,8 +61,8 @@ function setup_columns() {
  * Add Distributor column to post table to indicate a posts link status
  *
  * @since  1.0
- * @param  array $columns Array of columns
- * @return array
+ * @param  array<string, string> $columns Array of columns.
+ * @return array<mixed>
  */
 function add_distributor_column( $columns ) {
 	unset( $columns['date'] );
@@ -70,9 +76,10 @@ function add_distributor_column( $columns ) {
 /**
  * Output Distributor post table column. Tell users if a post is linked.
  *
- * @param  string $column_name Column name
- * @param  int    $post_id Post ID
+ * @param  string $column_name Column name.
+ * @param  int    $post_id Post ID.
  * @since  1.0
+ * @return void
  */
 function output_distributor_column( $column_name, $post_id ) {
 	if ( 'distributor' === $column_name ) {
@@ -102,11 +109,11 @@ function output_distributor_column( $column_name, $post_id ) {
 /**
  * Remove quick edit for linked posts
  *
- * @param  array    $actions Array of current actions
- * @param  \WP_Post $post Post object
+ * @param  array<string, string> $actions Array of current actions.
+ * @param  \WP_Post              $post Post object.
  *
  * @since  0.8
- * @return array
+ * @return array<mixed>
  */
 function remove_quick_edit( $actions, $post ) {
 	$original_blog_id   = get_post_meta( $post->ID, 'dt_original_blog_id', true );
@@ -137,7 +144,7 @@ function remove_quick_edit( $actions, $post ) {
 /**
  * Add linked class to body
  *
- * @param  string $classes CSS classes string
+ * @param  string $classes CSS classes string.
  * @since  0.8
  * @return string
  */
@@ -145,13 +152,13 @@ function add_linked_class( $classes ) {
 	global $post, $pagenow;
 
 	if (
-		'post.php' !== $pagenow && 'post-new.php' !== $pagenow
-		|| empty( $_GET['post'] ) // @codingStandardsIgnoreLine No nonce needed.
+		( 'post.php' !== $pagenow && 'post-new.php' !== $pagenow )
+		|| empty( $_GET['post'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 	) {
 		return $classes;
 	}
 
-	$current_post_id    = intval( $_GET['post'] ); // @codingStandardsIgnoreLine No nonce needed.
+	$current_post_id    = intval( $_GET['post'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 	$original_blog_id   = get_post_meta( $current_post_id, 'dt_original_blog_id', true );
 	$original_source_id = get_post_meta( $current_post_id, 'dt_original_source_id', true );
 	$original_post_id   = get_post_meta( $current_post_id, 'dt_original_post_id', true );
@@ -173,8 +180,9 @@ function add_linked_class( $classes ) {
 /**
  * Output syndicated on date
  *
- * @param  \WP_Post $post Post object
+ * @param  \WP_Post $post Post object.
  * @since  0.8
+ * @return void
  */
 function syndication_date( $post ) {
 	$original_blog_id   = get_post_meta( $post->ID, 'dt_original_blog_id', true );
@@ -213,6 +221,7 @@ function syndication_date( $post ) {
  * Remove old revisions meta box
  *
  * @since  1.0
+ * @return void
  */
 function add_revisions_meta_box() {
 	global $post;
@@ -237,8 +246,9 @@ function add_revisions_meta_box() {
 /**
  * New revisions meta box
  *
- * @param  int $post_id Post ID
+ * @param  int $post_id Post ID.
  * @since  1.2
+ * @return void
  */
 function new_revisions_meta_box( $post_id ) {
 	$post_type = get_post_type_object( get_post_type( $post_id ) );
@@ -255,11 +265,12 @@ function new_revisions_meta_box( $post_id ) {
 /**
  * Remove old revisions meta box
  *
- * @param  string   $post_type Post type
- * @param  string   $context Meta box context
- * @param  \WP_Post $post Post object
+ * @param  string   $post_type Post type.
+ * @param  string   $context Meta box context.
+ * @param  \WP_Post $post Post object.
  *
  * @since  1.0
+ * @return void
  */
 function replace_revisions_meta_box( $post_type, $context, $post ) {
 	if ( empty( $post ) ) {
@@ -291,22 +302,23 @@ function replace_revisions_meta_box( $post_type, $context, $post ) {
  * Unlink post
  *
  * @since  0.8
+ * @return void
  */
 function unlink() {
-	if ( empty( $_GET['action'] ) || 'unlink' !== $_GET['action'] || empty( $_GET['post'] ) ) { // @codingStandardsIgnoreLine Nonce isn't needed here.
+	if ( empty( $_GET['action'] ) || 'unlink' !== $_GET['action'] || empty( $_GET['post'] ) ) {
 		return;
 	}
 
 	$post_id = intval( $_GET['post'] );
 
 	if ( empty( $_GET['_wpnonce'] ) ||
-		! wp_verify_nonce( $_GET['_wpnonce'], 'unlink-post_' . $post_id ) ||
+		! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'unlink-post_' . $post_id ) ||
 		/**
 		 * Filters whether the post can be unlinked.
 		 *
 		 * @since 1.0
 		 *
-		 * @param bool true       Whether the post is allowed to be unlinked. Default true.
+		 * @param bool $allow_unlink       Whether the post is allowed to be unlinked. Default true.
 		 * @param int  $post_id   The ID of the post attempting to be unlinked.
 		 *
 		 * @return bool Whether the post is allowed to be unlinked.
@@ -361,15 +373,16 @@ function original_links_to_post( $post_id ) {
  * Restore post link
  *
  * @since  0.8
+ * @return void
  */
 function link() {
-	if ( empty( $_GET['action'] ) || 'link' !== $_GET['action'] || empty( $_GET['post'] ) ) { // @codingStandardsIgnoreLine Nonce isn't needed here.
+	if ( empty( $_GET['action'] ) || 'link' !== $_GET['action'] || empty( $_GET['post'] ) ) {
 		return;
 	}
 
 	$post_id = intval( $_GET['post'] );
 
-	if ( empty( $_GET['_wpnonce'] ) || ! wp_verify_nonce( $_GET['_wpnonce'], 'link-post_' . $post_id ) ) {
+	if ( empty( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'link-post_' . $post_id ) ) {
 		return;
 	}
 
@@ -449,6 +462,7 @@ function link() {
  *
  * @param  \WP_Post $post Post object.
  * @since  0.8
+ * @return void
  */
 function syndicated_message( $post ) {
 
@@ -579,6 +593,7 @@ function syndicated_message( $post ) {
  *
  * @param  string $hook WP hook.
  * @since  0.8
+ * @return void
  */
 function enqueue_post_scripts( $hook ) {
 	if ( 'post-new.php' !== $hook && 'post.php' !== $hook ) {
@@ -630,6 +645,7 @@ function enqueue_post_scripts( $hook ) {
  * Output gutenberg JS
  *
  * @since 1.2
+ * @return void
  */
 function enqueue_gutenberg_edit_scripts() {
 	global $post;
@@ -717,6 +733,7 @@ function enqueue_gutenberg_edit_scripts() {
  *
  * @param  string $hook WP hook.
  * @since  0.8
+ * @return void
  */
 function enqueue_edit_scripts( $hook ) {
 	if ( 'edit.php' !== $hook ) {

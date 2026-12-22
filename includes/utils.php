@@ -9,6 +9,10 @@ namespace Distributor\Utils;
 
 use Distributor\DistributorPost;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Determine if this is a development install of Distributor.
  *
@@ -42,7 +46,7 @@ function is_vip_com() {
  *             Update Classic Editor sniff to account for mu-plugins.
  * @since  2.0 Duplicate the check from WordPress Core's `use_block_editor_for_post()`.
  *
- * @param int|WP_Post $post The post ID or object.
+ * @param int|\WP_Post $post The post ID or object.
  * @return boolean Whether post is using the block editor/Gutenberg.
  */
 function is_using_gutenberg( $post ) {
@@ -57,7 +61,7 @@ function is_using_gutenberg( $post ) {
 		return false;
 	}
 
-	// Make sure this post type supports Gutenberg
+	// Make sure this post type supports Gutenberg.
 	$use_block_editor = dt_use_block_editor_for_post_type( $post->post_type );
 
 	/** This filter is documented in wp-admin/includes/post.php */
@@ -68,18 +72,18 @@ function is_using_gutenberg( $post ) {
  * Get Distributor settings with defaults
  *
  * @since  1.0
- * @return array
+ * @return array<mixed>
  */
 function get_settings() {
-	$defaults = [
+	$defaults = array(
 		'override_author_byline' => true,
 		'media_handling'         => 'featured',
 		'email'                  => '',
 		'license_key'            => '',
 		'valid_license'          => null,
-	];
+	);
 
-	$settings = get_option( 'dt_settings', [] );
+	$settings = get_option( 'dt_settings', array() );
 	$settings = wp_parse_args( $settings, $defaults );
 
 	return $settings;
@@ -89,16 +93,16 @@ function get_settings() {
  * Get Distributor network settings with defaults
  *
  * @since  1.2
- * @return array
+ * @return array<mixed>
  */
 function get_network_settings() {
-	$defaults = [
+	$defaults = array(
 		'email'         => '',
 		'license_key'   => '',
 		'valid_license' => null,
-	];
+	);
 
-	$settings = get_site_option( 'dt_settings', [] );
+	$settings = get_site_option( 'dt_settings', array() );
 	$settings = wp_parse_args( $settings, $defaults );
 
 	return $settings;
@@ -116,17 +120,17 @@ function check_license_key( $email, $license_key ) {
 
 	$request = wp_remote_post(
 		'https://distributorplugin.com/wp-json/distributor-theme/v1/validate-license',
-		[
+		array(
 			// phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout
 			'timeout' => 10,
-			'headers' => [
+			'headers' => array(
 				'X-Distributor-Version' => DT_VERSION,
-			],
-			'body'    => [
+			),
+			'body'    => array(
 				'license_key' => $license_key,
 				'email'       => $email,
-			],
-		]
+			),
+		)
 	);
 
 	if ( is_wp_error( $request ) ) {
@@ -165,7 +169,7 @@ function get_syndicatable_capability() {
 	 *
 	 * @tutorial snippets
 	 *
-	 * @param string edit_posts The capability allowed to syndicate content.
+	 * @param string $capability The capability allowed to syndicate content.
 	 *
 	 * @return string The capability allowed to syndicate content.
 	 */
@@ -177,8 +181,9 @@ function get_syndicatable_capability() {
  *
  * Don't copy in excluded (Distributor) meta.
  *
- * @param int   $post_id Post ID.
- * @param array $meta Array of meta as key => value
+ * @param int          $post_id Post ID.
+ * @param array<mixed> $meta Array of meta as key => value.
+ * @return void
  */
 function set_meta( $post_id, $meta ) {
 	/**
@@ -244,10 +249,10 @@ function set_meta( $post_id, $meta ) {
  * against the public post types from the origin site and return
  * an array of post types supported on both.
  *
- * @param \Distributor\Connection $connection Connection object
- * @param string                  $type Connection type
+ * @param \Distributor\Connection $connection Connection object.
+ * @param string                  $type Connection type.
  * @since 1.3
- * @return array
+ * @return array<mixed>
  */
 function available_pull_post_types( $connection, $type ) {
 	$post_types               = array();
@@ -257,11 +262,11 @@ function available_pull_post_types( $connection, $type ) {
 
 	// Return empty array, if the source site is not distributing any post type.
 	if ( empty( $remote_post_types ) || is_wp_error( $remote_post_types ) ) {
-		return [];
+		return array();
 	}
 
 	// Get the local post types.
-	$local_post_types = array_diff_key( get_post_types( [ 'public' => true ], 'objects' ), array_flip( [ 'attachment', 'dt_ext_connection', 'dt_subscription' ] ) );
+	$local_post_types = array_diff_key( get_post_types( array( 'public' => true ), 'objects' ), array_flip( array( 'attachment', 'dt_ext_connection', 'dt_subscription' ) ) );
 
 	/*
 	 * Loop through the remote post types and get the taxonomies for each post type.
@@ -287,7 +292,6 @@ function available_pull_post_types( $connection, $type ) {
 
 		// If the post type has taxonomies, update the post type data with the taxonomies.
 		if ( ! empty( $remote_post_type_taxonomies ) ) {
-
 			if ( 'external' === $type ) {
 				$updated_post_type_data['taxonomies'] = array_combine( $remote_post_type_taxonomies, $remote_post_type_taxonomies );
 			} else {
@@ -319,7 +323,7 @@ function available_pull_post_types( $connection, $type ) {
 	 * @param array      $post_types        Post types available for pull with name and slug.
 	 * @param array      $remote_post_types Post types available from the remote connection.
 	 * @param array      $local_post_types  Post types registered as public on the local site.
-	 * @param Connection $connection        Distributor connection object.
+	 * @param \Distributor\Connection $connection        Distributor connection object.
 	 * @param string     $type              Distributor connection type.
 	 *
 	 * @return array Post types available for pull with name and slug.
@@ -341,20 +345,18 @@ function available_pull_post_types( $connection, $type ) {
 /**
  * Get the taxonomy terms that are available for pull.
  *
- * @param \Distributor\Connection $connection           Connection object.
- * @param string                  $type                 Connection type.
- * @param array                   $supported_taxonomies Supported taxonomies.
+ * @param \Distributor\ExternalConnections\WordPressExternalConnection|\Distributor\InternalConnections\NetworkSiteConnection $connection           Connection object.
+ * @param string                                                                                                              $type                 Connection type.
+ * @param array<mixed>                                                                                                        $supported_taxonomies Supported taxonomies.
  *
- * @return array Array of taxonomy terms.
+ * @return array<mixed> Array of taxonomy terms.
  */
 function available_pull_taxonomy_terms( $connection, $type, $supported_taxonomies ) {
 
 	// Generate the taxonomy post type relation.
 	$taxonomy_post_type_relation = array();
 	foreach ( $supported_taxonomies as $post_type => $taxonomies ) {
-
 		foreach ( $taxonomies as $taxonomy_slug => $taxonomy_name ) {
-
 			if ( isset( $taxonomy_post_type_relation[ $taxonomy_slug ] ) ) {
 				$taxonomy_post_type_relation[ $taxonomy_slug ][] = $post_type;
 			} else {
@@ -404,7 +406,6 @@ function available_pull_taxonomy_terms( $connection, $type, $supported_taxonomie
 
 	$taxonomy_terms = array();
 	foreach ( $remote_taxonomy_terms as $taxonomy => $taxonomy_data ) {
-
 		$taxonomy_terms[ $taxonomy ]['label'] = empty( $taxonomy_data['label'] ) ? '' : $taxonomy_data['label'];
 
 		foreach ( $taxonomy_data['items'] as $term ) {
@@ -420,7 +421,7 @@ function available_pull_taxonomy_terms( $connection, $type, $supported_taxonomie
 	 *
 	 * @param array      $taxonomy_terms        Taxonomy terms available for pull with name and slug.
 	 * @param array      $remote_taxonomy_terms Taxonomy terms available from the remote connection.
-	 * @param Connection $connection            Distributor connection object.
+	 * @param \Distributor\Connection $connection            Distributor connection object.
 	 * @param string     $type                  Distributor connection type.
 	 *
 	 * @return array Categories available for pull with name and slug.
@@ -468,16 +469,16 @@ function available_pull_taxonomy_terms( $connection, $type, $supported_taxonomie
  *
  * @since  1.0
  * @since  1.7.0 $output parameter introduced.
- * @return array
+ * @return array<mixed>
  */
 function distributable_post_types( $output = 'names' ) {
 	$post_types = array_filter( get_post_types(), 'is_post_type_viewable' );
 
-	$exclude_post_types = [
+	$exclude_post_types = array(
 		'attachment',
 		'dt_ext_connection',
 		'dt_subscription',
-	];
+	);
 
 	foreach ( $exclude_post_types as $exclude_post_type ) {
 		unset( $post_types[ $exclude_post_type ] );
@@ -489,7 +490,7 @@ function distributable_post_types( $output = 'names' ) {
 	 * @since 1.0.0
 	 * @tutorial snippets
 	 *
-	 * @param array Post types that are distributable.
+	 * @param array $post_types Post types that are distributable.
 	 *
 	 * @return array Post types that are distributable.
 	 */
@@ -512,10 +513,10 @@ function distributable_post_types( $output = 'names' ) {
  * Filter the terms to only include the distributable terms.
  * Return the terms.
  *
- * @param array $taxonomies Array of taxonomies.
- * @param array $terms      Array of terms.
+ * @param array<mixed> $taxonomies Array of taxonomies.
+ * @param array<mixed> $terms      Array of terms.
  *
- * @return array Array of distributable taxonomy terms.
+ * @return array<mixed> Array of distributable taxonomy terms.
  */
 function distributable_taxonomy_terms( $taxonomies = array(), $terms = array() ) {
 
@@ -573,7 +574,7 @@ function distributable_taxonomy_terms( $taxonomies = array(), $terms = array() )
  * Return post statuses that are allowed to be distributed.
  *
  * @since  1.0
- * @return array
+ * @return array<mixed>
  */
 function distributable_post_statuses() {
 
@@ -594,7 +595,7 @@ function distributable_post_statuses() {
  *
  * @since  1.2
  * @deprecated 1.9.0 Use excluded_meta()
- * @return array
+ * @return array<mixed>
  */
 function blacklisted_meta() {
 	_deprecated_function( __FUNCTION__, '1.9.0', '\Distributor\Utils\excluded_meta()' );
@@ -605,7 +606,7 @@ function blacklisted_meta() {
  * Returns list of excluded meta keys
  *
  * @since  1.9.0
- * @return array
+ * @return array<mixed>
  */
 function excluded_meta() {
 
@@ -621,8 +622,8 @@ function excluded_meta() {
 	 */
 	$excluded_meta = apply_filters_deprecated(
 		'dt_blacklisted_meta',
-		[
-			[
+		array(
+			array(
 				'classic-editor-remember',
 				'dt_unlinked',
 				'dt_syndicate_time',
@@ -641,8 +642,8 @@ function excluded_meta() {
 				'_wp_attached_file',
 				'_edit_lock',
 				'_edit_last',
-			],
-		],
+			),
+		),
 		'1.9.0',
 		'dt_excluded_meta',
 		__( 'Please consider writing more inclusive code.', 'distributor' )
@@ -666,7 +667,7 @@ function excluded_meta() {
  *
  * @param  int $post_id Post ID.
  * @since  1.0
- * @return array
+ * @return array<mixed>
  */
 function prepare_meta( $post_id ) {
 	update_postmeta_cache( array( $post_id ) );
@@ -680,7 +681,7 @@ function prepare_meta( $post_id ) {
 	$prepared_meta = array();
 	$excluded_meta = excluded_meta();
 
-	// Transfer all meta
+	// Transfer all meta.
 	foreach ( $meta as $meta_key => $meta_array ) {
 		foreach ( $meta_array as $meta_value ) {
 			if ( ! in_array( $meta_key, $excluded_meta, true ) ) {
@@ -728,13 +729,13 @@ function prepare_meta( $post_id ) {
  * The code is taken from WP_Posts_List_Table::column_default and modified
  * lightly to work in our context.
  *
- * @param string $taxonomy The taxonomy name.
- * @param object $post     The post object.
- * @param array  $terms    Optional. Array of terms.
+ * @param string       $taxonomy The taxonomy name.
+ * @param object       $post     The post object.
+ * @param array<mixed> $terms    Optional. Array of terms.
  *
  * @return string The generated HTML for the taxonomy links.
  */
-function generate_taxonomy_links( $taxonomy, $post, $terms = [] ) {
+function generate_taxonomy_links( $taxonomy, $post, $terms = array() ) {
 	$taxonomy_object = get_taxonomy( $taxonomy );
 
 	if ( ! $taxonomy_object ) {
@@ -806,7 +807,7 @@ function generate_taxonomy_links( $taxonomy, $post, $terms = [] ) {
 		 *
 		 * @param string[]  $term_links Array of term editing links.
 		 * @param string    $taxonomy   Taxonomy name.
-		 * @param WP_Term[] $terms      Array of term objects appearing in the post row.
+		 * @param \WP_Term[] $terms      Array of term objects appearing in the post row.
 		 *
 		 * @return string[] Array of term editing links.
 		 */
@@ -839,7 +840,7 @@ function get_edit_link( $args, $link_text, $css_class = '', $should_open_in_new_
 	// Get the admin URL for the current connection.
 	$url = '';
 	if ( is_a( $connection_now, '\Distributor\InternalConnections\NetworkSiteConnection' ) ) {
-		$url = add_query_arg( $args, get_admin_url( $connection_now->site->blog_id, 'edit.php' ) );
+		$url = add_query_arg( $args, get_admin_url( $connection_now->site->id, 'edit.php' ) );
 	} elseif ( is_a( $connection_now, '\Distributor\ExternalConnection' ) && ! empty( $connection_now->base_url ) ) {
 		$base_url = str_replace( '/wp-json', '', $connection_now->base_url );
 		$url      = add_query_arg( $args, trailingslashit( $base_url ) . 'wp-admin/edit.php' );
@@ -884,13 +885,10 @@ function get_edit_link( $args, $link_text, $css_class = '', $should_open_in_new_
  *
  * @param  int $post_id Post ID.
  * @since  1.0
- * @return array
+ * @return array<mixed>
  */
 function prepare_media( $post_id ) {
 	$dt_post = new DistributorPost( $post_id );
-	if ( ! $dt_post ) {
-		return array();
-	}
 
 	return $dt_post->get_media();
 }
@@ -900,9 +898,9 @@ function prepare_media( $post_id ) {
  *
  * @since  1.0
  *
- * @param  int   $post_id Post ID.
- * @param  array $args    Taxonomy query arguments. See get_taxonomies().
- * @return array[] Array of taxonomy terms.
+ * @param  int          $post_id Post ID.
+ * @param  array<mixed> $args    Taxonomy query arguments. See get_taxonomies().
+ * @return array<mixed> Array of taxonomy terms.
  */
 function prepare_taxonomy_terms( $post_id, $args = array() ) {
 	$post = get_post( $post_id );
@@ -918,7 +916,7 @@ function prepare_taxonomy_terms( $post_id, $args = array() ) {
 		$args = array( 'publicly_queryable' => true );
 	}
 
-	$taxonomy_terms = [];
+	$taxonomy_terms = array();
 	$taxonomies     = get_taxonomies( $args );
 
 	/**
@@ -927,7 +925,7 @@ function prepare_taxonomy_terms( $post_id, $args = array() ) {
 	 * @since 1.0
 	 *
 	 * @param array  $taxonomies  Associative array list of taxonomies supported by current post in the format of `$taxonomy => $terms`.
-	 * @param WP_Post $post       The post object.
+	 * @param \WP_Post $post       The post object.
 	 *
 	 * @return array Associative array list of taxonomies supported by current post in the format of `$taxonomy => $terms`.
 	 */
@@ -949,7 +947,7 @@ function prepare_taxonomy_terms( $post_id, $args = array() ) {
 	 * @param array $taxonomy_terms Associative array of terms keyed by taxonomy.
 	 * @param int   $post_id        Post ID.
 	 *
-	 * @param array $args           Modified array of terms keyed by taxonomy.
+	 * @return array Modified array of terms keyed by taxonomy.
 	 */
 	$taxonomy_terms = apply_filters( 'dt_prepared_taxonomy_terms', $taxonomy_terms, $post_id );
 
@@ -961,13 +959,10 @@ function prepare_taxonomy_terms( $post_id, $args = array() ) {
  *
  * @param  int $post_id Post ID.
  * @since  2.2.0
- * @return array
+ * @return array<mixed>
  */
 function prepare_extra_data( $post_id ) {
 	$dt_post = new DistributorPost( $post_id );
-	if ( ! $dt_post ) {
-		return array();
-	}
 
 	return $dt_post->get_extra_data();
 }
@@ -976,20 +971,21 @@ function prepare_extra_data( $post_id ) {
  * Given an array of terms by taxonomy, set those terms to another post. This function will cleverly merge
  * terms into the post and create terms that don't exist.
  *
- * @param int   $post_id Post ID.
- * @param array $taxonomy_terms Array with taxonomy as key and array of terms as values.
+ * @param int          $post_id Post ID.
+ * @param array<mixed> $taxonomy_terms Array with taxonomy as key and array of terms as values.
  * @since 1.0
+ * @return void
  */
 function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
-	// Now let's add the taxonomy/terms to syndicated post
+	// Now let's add the taxonomy/terms to syndicated post.
 	foreach ( $taxonomy_terms as $taxonomy => $terms ) {
-		// Continue if taxonomy doesn't exist
+		// Continue if taxonomy doesn't exist.
 		if ( ! taxonomy_exists( $taxonomy ) ) {
 			continue;
 		}
 
-		$term_ids        = [];
-		$term_id_mapping = [];
+		$term_ids        = array();
+		$term_id_mapping = array();
 
 		foreach ( $terms as $term_array ) {
 			if ( ! is_array( $term_array ) ) {
@@ -998,16 +994,16 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 
 			$term = get_term_by( 'slug', $term_array['slug'], $taxonomy );
 
-			// Create terms on remote site if they don't exist
+			// Create terms on remote site if they don't exist.
 			/**
 			 * Filter whether missing terms should be created.
 			 *
 			 * @since 1.0.0
 			 *
-			 * @param bool                true        Whether missing terms should be created. Default `true`.
+			 * @param bool                $create_missing_terms        Whether missing terms should be created. Default `true`.
 			 * @param string              $taxonomy   The taxonomy name.
 			 * @param array               $term_array Term data.
-			 * @param WP_Term|array|false} $term       `WP_Term` object or `array` if found, `false` if not.
+			 * @param \WP_Term|array|false $term       `WP_Term` object or `array` if found, `false` if not.
 			 *
 			 * @return bool Whether missing terms should be created.
 			 */
@@ -1015,7 +1011,7 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 
 			if ( empty( $term ) ) {
 
-				// Bail if terms shouldn't be created
+				// Bail if terms shouldn't be created.
 				if ( false === $create_missing_terms ) {
 					continue;
 				}
@@ -1023,10 +1019,10 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 				$term = wp_insert_term(
 					$term_array['name'],
 					$taxonomy,
-					[
+					array(
 						'slug'        => $term_array['slug'],
 						'description' => $term_array['description'],
-					]
+					)
 				);
 
 				if ( ! is_wp_error( $term ) ) {
@@ -1039,13 +1035,13 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 			}
 		}
 
-		// Handle hierarchical terms if they exist
+		// Handle hierarchical terms if they exist.
 		/**
 		 * Filter whether term hierarchy should be updated.
 		 *
 		 * @since 1.0.0
 		 *
-		 * @param bool   true      Whether term hierarchy should be updated. Default `true`.
+		 * @param bool   $update_term_hierarchy      Whether term hierarchy should be updated. Default `true`.
 		 * @param string $taxonomy The taxonomy slug for the current term.
 		 *
 		 * @return bool Whether term hierarchy should be updated.
@@ -1062,17 +1058,17 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
 					$term = wp_update_term(
 						$term_id_mapping[ $term_array['term_id'] ],
 						$taxonomy,
-						[
-							'parent' => '',
-						]
+						array(
+							'parent' => 0,
+						)
 					);
 				} elseif ( isset( $term_id_mapping[ $term_array['parent'] ] ) ) {
 					$term = wp_update_term(
 						$term_id_mapping[ $term_array['term_id'] ],
 						$taxonomy,
-						[
+						array(
 							'parent' => $term_id_mapping[ $term_array['parent'] ],
-						]
+						)
 					);
 				}
 			}
@@ -1087,21 +1083,22 @@ function set_taxonomy_terms( $post_id, $taxonomy_terms ) {
  * Given an array of media, set the media to a new post. This function will cleverly merge media into the
  * new post deleting duplicates. Meta and featured image information for each image will be copied as well.
  *
- * @param int   $post_id Post ID.
- * @param array $media Array of media posts.
- * @param array $args Additional args for set_media.
+ * @param int          $post_id Post ID.
+ * @param array<mixed> $media Array of media posts.
+ * @param array<mixed> $args Additional args for set_media.
  * @since 1.0
+ * @return void
  */
-function set_media( $post_id, $media, $args = [] ) {
+function set_media( $post_id, $media, $args = array() ) {
 	$settings            = get_settings(); // phpcs:ignore
-	$current_media_posts = get_attached_media( get_allowed_mime_types(), $post_id );
-	$current_media       = [];
+	$current_media_posts = get_attached_media( implode( ',', get_allowed_mime_types() ), $post_id );
+	$current_media       = array();
 
 	$args = wp_parse_args(
 		$args,
-		[
+		array(
 			'use_filesystem' => false,
-		]
+		)
 	);
 
 	/**
@@ -1117,7 +1114,7 @@ function set_media( $post_id, $media, $args = [] ) {
 	 */
 	$args = apply_filters( 'dt_set_media_args', $args, $post_id, $media );
 
-	// Create mapping so we don't create duplicates
+	// Create mapping so we don't create duplicates.
 	foreach ( $current_media_posts as $media_post ) {
 		$original                   = get_post_meta( $media_post->ID, 'dt_original_media_url', true );
 		$current_media[ $original ] = $media_post->ID;
@@ -1125,29 +1122,29 @@ function set_media( $post_id, $media, $args = [] ) {
 
 	$found_featured_image = false;
 
-	// If we only want to process the featured image, remove all other media
+	// If we only want to process the featured image, remove all other media.
 	if ( 'featured' === $settings['media_handling'] ) {
 		$featured_keys = wp_list_pluck( $media, 'featured' );
 
-		// Note: this is not a strict search because of issues with typecasting in some setups
-		$featured_key = array_search( true, $featured_keys ); // @codingStandardsIgnoreLine Ignore strict search requirement.
+		// Note: this is not a strict search because of issues with typecasting in some setups.
+		$featured_key = array_search( true, $featured_keys ); // phpcs:ignore WordPress.PHP.StrictInArray.MissingTrueStrict -- See above.
 
 		$media = ( false !== $featured_key ) ? array( $media[ $featured_key ] ) : array();
 	}
 
-	$image_urls_to_update = [];
+	$image_urls_to_update = array();
 
 	foreach ( $media as $media_item ) {
 		$args['source_file'] = $media_item['source_file'];
 		$update_media        = true;
 
-		// Delete duplicate if it exists (if filter set to true)
+		// Delete duplicate if it exists (if filter set to true).
 		/**
 		 * Filter whether media should be deleted and replaced if it already exists.
 		 *
 		 * @since 1.0.0
 		 *
-		 * @param bool   true     Whether pre-existing media should be deleted and replaced. Default `false`.
+		 * @param bool   $delete_and_replace     Whether pre-existing media should be deleted and replaced. Default `false`.
 		 * @param int    $post_id The post ID.
 		 *
 		 * @return bool Whether pre-existing media should be deleted and replaced.
@@ -1196,7 +1193,7 @@ function set_media( $post_id, $media, $args = [] ) {
 		update_post_meta( $image_id, 'dt_original_media_url', $media_item['source_url'] );
 		update_post_meta( $image_id, 'dt_original_media_id', $media_item['id'] );
 
-		// Transfer all meta
+		// Transfer all meta.
 		if ( isset( $media_item['meta'] ) ) {
 			set_meta( $image_id, $media_item['meta'] );
 		}
@@ -1204,12 +1201,12 @@ function set_media( $post_id, $media, $args = [] ) {
 		// Transfer post properties.
 		wp_update_post(
 			wp_slash(
-				[
+				array(
 					'ID'           => $image_id,
 					'post_title'   => $media_item['title'],
 					'post_content' => $media_item['description']['raw'],
 					'post_excerpt' => $media_item['caption']['raw'],
-				]
+				)
 			)
 		);
 	}
@@ -1230,7 +1227,7 @@ function set_media( $post_id, $media, $args = [] ) {
  * @param  \WP_Post $media_post Media post.
  * @param  int      $post_id    Post ID.
  * @since  1.0
- * @return array
+ * @return array<mixed>
  */
 function format_media_post( $media_post, $post_id = 0 ) {
 	$media_item = array(
@@ -1284,21 +1281,21 @@ function format_media_post( $media_post, $post_id = 0 ) {
 /**
  * Simple function for sideloading media and returning the media id
  *
- * @param  string $url URL of media.
- * @param  int    $post_id Post ID that the media will be assigned to.
- * @param  array  $args Additional args for process_media.
+ * @param  string       $url URL of media.
+ * @param  int          $post_id Post ID that the media will be assigned to.
+ * @param  array<mixed> $args Additional args for process_media.
  * @since  1.0
  * @return int|bool
  */
-function process_media( $url, $post_id, $args = [] ) {
+function process_media( $url, $post_id, $args = array() ) {
 	global $wp_filesystem;
 
 	$args = wp_parse_args(
 		$args,
-		[
+		array(
 			'use_filesystem' => false,
 			'source_file'    => '',
-		]
+		)
 	);
 
 	/**
@@ -1362,17 +1359,15 @@ function process_media( $url, $post_id, $args = [] ) {
 	$save_source_file_path = false;
 
 	if ( $args['use_filesystem'] && isset( $args['source_file'] ) && ! empty( $args['source_file'] ) ) {
-
 		$source_file = $args['source_file'];
 
 		if ( ! is_a( $wp_filesystem, 'WP_Filesystem_Base' ) ) {
 			$credentials = request_filesystem_credentials( site_url() );
-			wp_filesystem( $credentials );
+			WP_Filesystem( $credentials );
 		}
 
 		// Copy the source file so we don't mess with the original file.
 		if ( $wp_filesystem->exists( $source_file ) ) {
-
 			$temp_name = wp_tempnam( $source_file );
 			$copied    = $wp_filesystem->copy( $source_file, $temp_name, true );
 
@@ -1418,7 +1413,7 @@ function process_media( $url, $post_id, $args = [] ) {
 
 		// Distributor is in debug mode, display the issue, could be storage related.
 		if ( is_dt_debug() ) {
-			error_log( sprintf( 'Distributor: %s', $file_array['tmp_name']->get_error_message() ) ); // @codingStandardsIgnoreLine
+			error_log( sprintf( 'Distributor: %s', $file_array['tmp_name']->get_error_message() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Only used in debug mode.
 			set_media_errors( $post_id, $file_array['tmp_name']->get_error_message() );
 		}
 
@@ -1431,7 +1426,7 @@ function process_media( $url, $post_id, $args = [] ) {
 
 		// Distributor is in debug mode, display the issue, could be storage related.
 		if ( is_dt_debug() ) {
-			error_log( sprintf( 'Distributor: %s', $result->get_error_message() ) ); // @codingStandardsIgnoreLine
+			error_log( sprintf( 'Distributor: %s', $result->get_error_message() ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Only used in debug mode.
 			set_media_errors( $post_id, $result->get_error_message() );
 		}
 
@@ -1439,8 +1434,7 @@ function process_media( $url, $post_id, $args = [] ) {
 	}
 
 	// Make sure we clean up.
-	//phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPressVIPMinimum.Functions.RestrictedFunctions.file_ops_unlink
-	@unlink( $file_array['tmp_name'] );
+	wp_delete_file( $file_array['tmp_name'] );
 
 	if ( $save_source_file_path ) {
 		update_post_meta( $result, 'dt_original_file_path', sanitize_text_field( $source_file ) );
@@ -1452,9 +1446,9 @@ function process_media( $url, $post_id, $args = [] ) {
 /**
  * Find and update an image tag.
  *
- * @param string $content The post content.
- * @param array  $media_item The old media item details.
- * @param int    $image_id The new image ID.
+ * @param string       $content The post content.
+ * @param array<mixed> $media_item The old media item details.
+ * @param int          $image_id The new image ID.
  * @return string
  */
 function update_image_tag( string $content, array $media_item, int $image_id ) {
@@ -1465,7 +1459,6 @@ function update_image_tag( string $content, array $media_item, int $image_id ) {
 
 		// Only process the image that matches the old ID.
 		if (
-			! is_array( $classes ) ||
 			! in_array( 'wp-image-' . $media_item['id'], $classes, true )
 		) {
 			continue;
@@ -1473,7 +1466,7 @@ function update_image_tag( string $content, array $media_item, int $image_id ) {
 
 		// Try to determine the image size from the size class WordPress adds.
 		$image_size   = 'full';
-		$classes      = explode( ' ', $processor->get_attribute( 'class' ) ?? [] );
+		$classes      = explode( ' ', $processor->get_attribute( 'class' ) ?? array() );
 		$size_classes = array_filter(
 			$classes,
 			function ( $image_class ) {
@@ -1512,10 +1505,10 @@ function update_image_tag( string $content, array $media_item, int $image_id ) {
 /**
  * Find and update an image block.
  *
- * @param array $blocks All blocks in a post.
- * @param array $media_item The old media item details.
- * @param int   $image_id The new image ID.
- * @return array
+ * @param array<mixed> $blocks All blocks in a post.
+ * @param array<mixed> $media_item The old media item details.
+ * @param int          $image_id The new image ID.
+ * @return array<mixed>
  */
 function update_image_block( array $blocks, array $media_item, int $image_id ) {
 	// Find and update all image blocks that match the old image ID.
@@ -1563,22 +1556,19 @@ function update_image_block( array $blocks, array $media_item, int $image_id ) {
 /**
  * Update all old image URLs with the new ones.
  *
- * @param int   $post_id The post ID.
- * @param array $images  The old image details.
+ * @param int          $post_id The post ID.
+ * @param array<mixed> $images  The old image details.
+ * @return void
  */
 function update_content_image_urls( int $post_id, array $images ) {
 	$dt_post = new DistributorPost( $post_id );
-
-	if ( ! $dt_post ) {
-		return;
-	}
 
 	/**
 	 * Filter whether image URLS should be updated in the content.
 	 *
 	 * @since 2.1.0
 	 *
-	 * @param bool  true     Whether image URLs should be updated. Default `true`.
+	 * @param bool  $update_image_urls     Whether image URLs should be updated. Default `true`.
 	 * @param int   $post_id The post ID.
 	 * @param array $images  The old image details.
 	 *
@@ -1612,10 +1602,10 @@ function update_content_image_urls( int $post_id, array $images ) {
 	// Update the post content.
 	wp_update_post(
 		wp_slash(
-			[
+			array(
 				'ID'           => $post_id,
 				'post_content' => $content,
-			]
+			)
 		)
 	);
 }
@@ -1647,7 +1637,7 @@ function get_attachment_id_by_original_data( $original_id, $original_url ) {
 				array(
 					'key'     => 'dt_original_media_url',
 					'value'   => basename( $original_url ),
-					'compare' => 'LIKE', // Using LIKE to account different source URLs for the same media based on from where it was pulled/pushed. see https://core.trac.wordpress.org/ticket/25650
+					'compare' => 'LIKE', // Using LIKE to account different source URLs for the same media based on from where it was pulled/pushed. see https://core.trac.wordpress.org/ticket/25650.
 				),
 			),
 		)
@@ -1720,10 +1710,10 @@ function get_processed_content( $post_content ) {
 	/**
 	 * Remove autoembed filter so that actual URL will be pushed and not the generated markup.
 	 */
-	remove_filter( 'the_content', [ $wp_embed, 'autoembed' ], 8 );
+	remove_filter( 'the_content', array( $wp_embed, 'autoembed' ), 8 );
 	// Filter documented in WordPress core.
 	$post_content = apply_filters( 'the_content', $post_content );
-	add_filter( 'the_content', [ $wp_embed, 'autoembed' ], 8 );
+	add_filter( 'the_content', array( $wp_embed, 'autoembed' ), 8 );
 
 	return $post_content;
 }
@@ -1774,9 +1764,9 @@ function get_rest_url( $blog_id, $post_id ) {
  * Setup additional properties on a post object to enable them to be
  * fetched once and manipulated by filters.
  *
- * @param WP_Post $post WP_Post object.
+ * @param \WP_Post $post WP_Post object.
  * @since  1.2.2
- * @return WP_Post
+ * @return \WP_Post
  */
 function prepare_post( $post ) {
 	$post->link  = get_permalink( $post->ID );
@@ -1789,14 +1779,15 @@ function prepare_post( $post ) {
 /**
  * Use transient to store media errors temporarily.
  *
- * @param int          $post_id Post ID where the media attaches to.
- * @param array|string $data Error message.
+ * @param int                 $post_id Post ID where the media attaches to.
+ * @param array<mixed>|string $data Error message.
+ * @return void
  */
 function set_media_errors( $post_id, $data ) {
 	$errors = get_transient( "dt_media_errors_$post_id" );
 
 	if ( ! $errors ) {
-		$errors = [];
+		$errors = array();
 	}
 
 	if ( is_array( $data ) ) {
@@ -1815,9 +1806,9 @@ function set_media_errors( $post_id, $data ) {
  *
  * @link http://developer.wordpress.org/reference/functions/wp_insert_post/ wp_insert_post() documentation.
  *
- * @param array $post_args Arguments used for wp_insert_post() or wp_update_post().
+ * @param array<mixed> $post_args Arguments used for wp_insert_post() or wp_update_post().
  *
- * @return array Arguments cleaned of any not expected by the core function.
+ * @return array<mixed> Arguments cleaned of any not expected by the core function.
  */
 function post_args_allow_list( $post_args ) {
 	$allowed_post_keys = array(
@@ -1865,17 +1856,17 @@ function post_args_allow_list( $post_args ) {
  *
  * See {@see http://developer.wordpress.org/reference/classes/WP_Http/request/ WP_Http::request} for $args defaults.
  *
- * @param  string $url       The URL to request.
- * @param  array  $args      Optional. An array of arguments to pass to wp_remote_get()/vip_safe_wp_remote_get().
- * @param  mixed  $fallback  Optional. Fallback value to return if the request fails. Default ''. VIP only.
- * @param  int    $threshold Optional. The number of fails required before subsequent requests automatically
- *                           return the fallback value. Defaults to 3, with a maximum of 10. VIP only.
- * @param  int    $timeout   Optional. The timeout for WP VIP requests. Use $args['timeout'] for others. VIP only.
- *                                     All requests have a maximum of 5 seconds except:
- *                                     - `POST` requests made via WP CLI have a maximum of 30 seconds.
- *                                     - `POST` requests within the WP Admin have a maximum of 15 seconds.
- * @param  int    $retries   Optional. The number of retries to attempt. Minimum and default is 10,
- *                                     lower values will be increased to 10. VIP only.
+ * @param  string       $url       The URL to request.
+ * @param  array<mixed> $args      Optional. An array of arguments to pass to wp_remote_get()/vip_safe_wp_remote_get().
+ * @param  mixed        $fallback  Optional. Fallback value to return if the request fails. Default ''. VIP only.
+ * @param  int          $threshold Optional. The number of fails required before subsequent requests automatically
+ *                                 return the fallback value. Defaults to 3, with a maximum of 10. VIP only.
+ * @param  int          $timeout   Optional. The timeout for WP VIP requests. Use $args['timeout'] for others. VIP only.
+ *                                           All requests have a maximum of 5 seconds except:
+ *                                           - `POST` requests made via WP CLI have a maximum of 30 seconds.
+ *                                           - `POST` requests within the WP Admin have a maximum of 15 seconds.
+ * @param  int          $retries   Optional. The number of retries to attempt. Minimum and default is 10,
+ *                                           lower values will be increased to 10. VIP only.
  *
  * @return mixed The response from the remote request. On VIP if the request fails, the fallback value is returned.
  */

@@ -5,7 +5,7 @@ import _ from 'underscore';
 import { addQueryArgs, isURL, prependHTTP } from '@wordpress/url';
 import { speak } from '@wordpress/a11y';
 import { __, sprintf } from '@wordpress/i18n';
-import compareVersions from 'compare-versions';
+import { compare } from 'compare-versions';
 
 const { ajaxurl, alert, document, dt, history } = window;
 
@@ -178,9 +178,7 @@ jQuery( authorizeConnectionButton ).on( 'click', ( event ) => {
 			}
 
 			// Requires Distributor version 1.6.0.
-			if (
-				compareVersions.compare( response.data.version, '1.6.0', '<' )
-			) {
+			if ( compare( response.data.version, '1.6.0', '<' ) ) {
 				jQuery( wizardError[ 0 ] ).text(
 					__(
 						'Remote site requires Distributor version 1.6.0 or greater. Upgrade Distributor on the remote site to use the Authentication Wizard.',
@@ -378,9 +376,11 @@ function checkConnections() {
 					endpointResult.appendChild( suggestion );
 
 					speak(
-						`${ __( 'Did you mean:', 'distributor' ) } ${
+						sprintf(
+							/* translators: %s: Suggested REST API URL. */
+							__( 'Did you mean: %s', 'distributor' ),
 							response.data.endpoint_suggestion
-						}`,
+						),
 						'polite'
 					);
 				} else if ( response.data.errors.no_distributor ) {

@@ -1,19 +1,33 @@
-node_modules
-.DS_Store
-.idea*
-vendor/*
-!vendor/yahnis-elsts
-!vendor/georgestephanis
-release/*
-dist/*
-lang/
-docs-built
-.phpunit.result.cache
-/.wp-env.override.json
+# Dependencies. The update checker is committed because the plugin ships with it.
+/node_modules/
+/vendor/*
+!/vendor/yahnis-elsts
 
-/artifacts
-.wp-env.test.override.json
+# Build output
+/dist/
+/lang/
 
-distributor.zip
+# Built hook docs
+/docs-built/
 /wp-hooks-docs/docs/hooks
 /wp-hooks-docs/docs/01.get-started/05.CHANGELOG.md
+
+# Release packages
+/release/
+/distributor.zip
+
+# Test output
+/artifacts/
+/tests/_output/*
+!/tests/_output/.gitkeep
+.phpunit.result.cache
+
+# Local overrides
+.wp-env.override.json
+.wp-env.test.override.json
+
+# Editors
+.idea/
+
+# OS files
+.DS_Store

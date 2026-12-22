@@ -7,18 +7,22 @@
 
 namespace Distributor\PullUI;
 
-//phpcs:ignoreFile WordPressVIPMinimum.Functions.RestrictedFunctions.cookies_setcookie -- Admin file, no full page caching.
 use Distributor\EnqueueScript;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
 
 /**
  * Setup actions and filters
  *
  * @since 0.8
+ * @return void
  */
 function setup() {
 	add_action(
 		'plugins_loaded',
-		function() {
+		function () {
 			add_action( 'admin_menu', __NAMESPACE__ . '\action_admin_menu' );
 			add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\admin_enqueue_scripts' );
 			add_action( 'load-distributor_page_pull', __NAMESPACE__ . '\setup_list_table' );
@@ -31,6 +35,7 @@ function setup() {
  * Create list table
  *
  * @since 0.8
+ * @return void
  */
 function setup_list_table() {
 	global $connection_list_table;
@@ -38,21 +43,21 @@ function setup_list_table() {
 	global $dt_pull_messages;
 
 	if ( ! empty( $_COOKIE['dt-skipped'] ) ) {
-		$dt_pull_messages['skipped'] = 1;
+		$dt_pull_messages['skipped'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
-		setcookie( 'dt-skipped', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+		setcookie( 'dt-skipped', '1', time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	} elseif ( ! empty( $_COOKIE['dt-unskipped'] ) ) {
-		$dt_pull_messages['unskipped'] = 1;
+		$dt_pull_messages['unskipped'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
-		setcookie( 'dt-unskipped', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+		setcookie( 'dt-unskipped', '1', time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	} elseif ( ! empty( $_COOKIE['dt-syndicated'] ) ) {
-		$dt_pull_messages['syndicated'] = 1;
+		$dt_pull_messages['syndicated'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
-		setcookie( 'dt-syndicated', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+		setcookie( 'dt-syndicated', '1', time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	} elseif ( ! empty( $_COOKIE['dt-duplicated'] ) ) {
-		$dt_pull_messages['duplicated'] = 1;
+		$dt_pull_messages['duplicated'] = 1; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Existing global that other code may read.
 
-		setcookie( 'dt-duplicated', 1, time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+		setcookie( 'dt-duplicated', '1', time() - 60, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 	}
 
 	$external_connections = new \WP_Query(
@@ -71,7 +76,7 @@ function setup_list_table() {
 			 * @param int $max_connections The maximum number of external connections to load.
 			 * @return int The maximum number of external connections to load.
 			 */
-			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // @codingStandardsIgnoreLine This high pagination limit is purposeful
+			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // This high pagination limit is purposeful.
 		)
 	);
 
@@ -84,7 +89,7 @@ function setup_list_table() {
 			$internal_connection                         = new \Distributor\InternalConnections\NetworkSiteConnection( $site_array['site'] );
 			$connection_list_table->connection_objects[] = $internal_connection;
 
-			if ( ! empty( $_GET['connection_id'] ) && ! empty( $_GET['connection_type'] ) && 'internal' === $_GET['connection_type'] && (int) $internal_connection->site->blog_id === (int) $_GET['connection_id'] ) { // @codingStandardsIgnoreLine Content is type casted, no need for nonce.
+			if ( ! empty( $_GET['connection_id'] ) && ! empty( $_GET['connection_type'] ) && 'internal' === $_GET['connection_type'] && (int) $internal_connection->site->blog_id === (int) $_GET['connection_id'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 				$connection_now = $internal_connection;
 			}
 		}
@@ -108,7 +113,7 @@ function setup_list_table() {
 		if ( ! is_wp_error( $external_connection ) ) {
 			$connection_list_table->connection_objects[] = $external_connection;
 
-			if ( ! empty( $_GET['connection_id'] ) && ! empty( $_GET['connection_type'] ) && 'external' === $_GET['connection_type'] && (int) $external_connection_id === (int) $_GET['connection_id'] ) { // @codingStandardsIgnoreLine Content is type casted, no need for nonce.
+			if ( ! empty( $_GET['connection_id'] ) && ! empty( $_GET['connection_type'] ) && 'external' === $_GET['connection_type'] && (int) $external_connection_id === (int) $_GET['connection_id'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 				$connection_now = $external_connection;
 			}
 		}
@@ -126,9 +131,10 @@ function setup_list_table() {
  *
  * @param  string $hook WP hook.
  * @since  0.8
+ * @return void
  */
 function admin_enqueue_scripts( $hook ) {
-	if ( 'distributor_page_pull' !== $hook || empty( $_GET['page'] ) || 'pull' !== $_GET['page'] ) { // @codingStandardsIgnoreLine Comparing values, not using them.
+	if ( 'distributor_page_pull' !== $hook || empty( $_GET['page'] ) || 'pull' !== $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		return;
 	}
 
@@ -149,6 +155,7 @@ function admin_enqueue_scripts( $hook ) {
  * Set up admin menu
  *
  * @since 0.8
+ * @return void
  */
 function action_admin_menu() {
 	$hook = add_submenu_page(
@@ -160,7 +167,7 @@ function action_admin_menu() {
 		 *
 		 * @since 1.0.0
 		 *
-		 * @param string 'manage_options' The capability allowed to pull content.
+		 * @param string $capability The capability allowed to pull content.
 		 *
 		 * @return string The capability allowed to pull content.
 		 */
@@ -189,15 +196,16 @@ function set_screen_option( $status, $option, $value ) {
  * Set up screen options
  *
  * @since 0.8
+ * @return void
  */
 function screen_option() {
 
 	$option = 'per_page';
-	$args   = [
+	$args   = array(
 		'label'   => esc_html__( 'Posts per page', 'distributor' ),
 		'option'  => 'pull_posts_per_page',
 		'default' => get_option( 'posts_per_page' ),
-	];
+	);
 
 	add_screen_option( $option, $args );
 }
@@ -226,6 +234,7 @@ function get_authorized_internal_connection( $blog_id ) {
  * Process content changing actions
  *
  * @since  0.8
+ * @return void
  */
 function process_actions() {
 	global $connection_list_table;
@@ -234,7 +243,7 @@ function process_actions() {
 	switch ( $connection_list_table->current_action() ) {
 		case 'syndicate':
 		case 'bulk-syndicate':
-			if ( empty( $_GET['_wpnonce'] ) || ! wp_verify_nonce( $_GET['_wpnonce'], 'bulk-distributor_page_pull' ) ) {
+			if ( empty( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'bulk-distributor_page_pull' ) ) {
 				exit;
 			}
 
@@ -252,16 +261,16 @@ function process_actions() {
 			}
 
 			$posts       = array_map( 'intval', (array) wp_unslash( $_GET['post'] ) );
-			$post_type   = sanitize_text_field( $_GET['pull_post_type'] );
+			$post_type   = sanitize_text_field( wp_unslash( $_GET['pull_post_type'] ) );
 			$post_status = ! empty( $_GET['dt_as_draft'] ) && 'draft' === $_GET['dt_as_draft'] ? 'draft' : '';
 
 			$posts = array_map(
-				function( $remote_post_id ) use ( $post_type, $post_status ) {
-						return [
+				function ( $remote_post_id ) use ( $post_type, $post_status ) {
+						return array(
 							'remote_post_id' => $remote_post_id,
 							'post_type'      => $post_type,
 							'post_status'    => $post_status,
-						];
+						);
 				},
 				$posts
 			);
@@ -284,8 +293,8 @@ function process_actions() {
 					break;
 				}
 
-				$new_posts  = $connection->pull( $posts );
-				$error_key  = "internal_{$connection->site->blog_id}";
+				$new_posts = $connection->pull( $posts );
+				$error_key = "internal_{$connection->site->blog_id}";
 			}
 
 			$post_id_mappings = array();
@@ -293,7 +302,7 @@ function process_actions() {
 
 			foreach ( $posts as $key => $post_array ) {
 				if ( is_wp_error( $new_posts[ $key ] ) ) {
-					$pull_errors[ $post_array['remote_post_id'] ] = [ $new_posts[ $key ]->get_error_message() ];
+					$pull_errors[ $post_array['remote_post_id'] ] = array( $new_posts[ $key ]->get_error_message() );
 					continue;
 				}
 				$post_id_mappings[ $post_array['remote_post_id'] ] = $new_posts[ $key ];
@@ -313,19 +322,19 @@ function process_actions() {
 			$connection->log_sync( $post_id_mappings );
 
 			if ( empty( $dt_pull_messages['duplicated'] ) ) {
-				setcookie( 'dt-syndicated', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+				setcookie( 'dt-syndicated', '1', time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 			}
 
 			if ( ! empty( $dt_pull_messages['duplicated'] ) ) {
-				setcookie( 'dt-duplicated', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+				setcookie( 'dt-duplicated', '1', time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 			}
 
-			// Redirect to the pulled content tab
+			// Redirect to the pulled content tab.
 			wp_safe_redirect( add_query_arg( 'status', 'pulled', wp_get_referer() ) );
 			exit;
 		case 'bulk-skip':
 		case 'skip':
-			if ( ! wp_verify_nonce( $_GET['_wpnonce'], 'dt_skip' ) && ! wp_verify_nonce( $_GET['_wpnonce'], 'bulk-distributor_page_pull' ) ) {
+			if ( ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'dt_skip' ) && ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'bulk-distributor_page_pull' ) ) {
 				exit;
 			}
 
@@ -362,14 +371,14 @@ function process_actions() {
 
 			$connection->log_sync( $post_mapping );
 
-			setcookie( 'dt-skipped', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+			setcookie( 'dt-skipped', '1', time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 
-			// Redirect to the skipped content tab
+			// Redirect to the skipped content tab.
 			wp_safe_redirect( add_query_arg( 'status', 'skipped', wp_get_referer() ) );
 			exit;
 		case 'bulk-unskip':
 		case 'unskip':
-			if ( ! wp_verify_nonce( $_GET['_wpnonce'], 'dt_unskip' ) && ! wp_verify_nonce( $_GET['_wpnonce'], 'bulk-distributor_page_pull' ) ) {
+			if ( ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'dt_unskip' ) && ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'bulk-distributor_page_pull' ) ) {
 				exit;
 			}
 
@@ -408,9 +417,9 @@ function process_actions() {
 
 			$connection->log_sync( $sync_log, intval( $_GET['connection_id'] ), true );
 
-			setcookie( 'dt-unskipped', 1, time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
+			setcookie( 'dt-unskipped', '1', time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH, COOKIE_DOMAIN, is_ssl() );
 
-			// Redirect to the new content tab
+			// Redirect to the new content tab.
 			wp_safe_redirect( add_query_arg( 'status', 'new', wp_get_referer() ) );
 			exit;
 	}
@@ -420,11 +429,15 @@ function process_actions() {
  * Output pull dashboard with custom list table
  *
  * @since 0.8
+ * @return void
  */
 function dashboard() {
 	global $connection_list_table;
 	global $connection_now;
 	global $dt_pull_messages;
+
+	$connection_type = '';
+	$connection_id   = 0;
 
 	if ( ! empty( $connection_now ) ) {
 		if ( is_a( $connection_now, '\Distributor\ExternalConnection' ) ) {
@@ -540,8 +553,9 @@ function dashboard() {
 				}
 
 				// Set the post type we want to pull (if any)
-				// This is either from a query param, "post" post type, or the first in the list
+				// This is either from a query param, "post" post type, or the first in the list.
 				foreach ( $connection_now->pull_post_types as $post_type ) {
+					// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 					if ( ! empty( $_GET['pull_post_type'] ) ) {
 						if ( 'all' === $_GET['pull_post_type'] ) {
 							$connection_now->pull_post_type = 'all';
@@ -554,26 +568,26 @@ function dashboard() {
 						$connection_now->pull_post_type = ! empty( $post_type['slug'] ) ? $post_type['slug'] : 'all';
 						break;
 					}
+					// phpcs:enable WordPress.Security.NonceVerification.Recommended
 				}
 
 				// Get the supported taxonomies for the post types.
-				$supported_taxonomies = [];
+				$supported_taxonomies = array();
 				foreach ( $connection_now->pull_post_types as $post_type ) {
 					$supported_taxonomies[ $post_type['slug'] ] = $post_type['taxonomies'];
 				}
 
 				// Get the available taxonomy terms.
-				$connection_now->pull_taxonomy_term = [];
+				$connection_now->pull_taxonomy_term  = array();
 				$connection_now->pull_taxonomy_terms = \Distributor\Utils\available_pull_taxonomy_terms( $connection_now, $connection_type, $supported_taxonomies );
 				if ( ! empty( $connection_now->pull_taxonomy_terms ) ) {
-
 					foreach ( $connection_now->pull_taxonomy_terms as $taxonomy => $taxonomy_data ) {
-
 						$term_slugs = wp_list_pluck( $taxonomy_data['items'], 'slug' );
 
 						// Set the taxonomy term to pull.
-						if ( isset( $_GET["pull_{$taxonomy}"] ) && in_array( $_GET["pull_{$taxonomy}"], $term_slugs, true ) ) {
-							$connection_now->pull_taxonomy_term[ $taxonomy ] = $_GET["pull_{$taxonomy}"];
+						$term_slug = isset( $_GET[ "pull_{$taxonomy}" ] ) ? sanitize_title( wp_unslash( $_GET[ "pull_{$taxonomy}" ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
+						if ( in_array( $term_slug, $term_slugs, true ) ) {
+							$connection_now->pull_taxonomy_term[ $taxonomy ] = $term_slug;
 						} else {
 							$connection_now->pull_taxonomy_term[ $taxonomy ] = 'all';
 						}
@@ -630,7 +644,8 @@ function dashboard() {
 
 			<?php $connection_list_table->search_box( esc_html__( 'Search', 'distributor' ), 'post' ); ?>
 
-			<form id="posts-filter" class="status-<?php echo ( ! empty( $_GET['status'] ) ) ? esc_attr( $_GET['status'] ) : 'new'; // @codingStandardsIgnoreLine Nonce not needed. ?>" method="get">
+			<?php $current_status = ! empty( $_GET['status'] ) ? sanitize_key( $_GET['status'] ) : 'new'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows. ?>
+			<form id="posts-filter" class="status-<?php echo esc_attr( $current_status ); ?>" method="get">
 				<?php if ( ! empty( $connection_list_table->connection_objects ) ) : ?>
 					<input type="hidden" name="connection_type" value="<?php echo esc_attr( $connection_type ); ?>">
 					<input type="hidden" name="connection_id" value="<?php echo esc_attr( $connection_id ); ?>">
@@ -649,6 +664,7 @@ function dashboard() {
  * Get pull errors saved in transient and display it to user.
  *
  * @todo Log persistent
+ * @return void
  */
 function output_pull_errors() {
 	global $connection_now;
@@ -676,8 +692,8 @@ function output_pull_errors() {
 
 	$post_ids = array_keys( $pull_errors );
 
-	$_posts = $connection_now->remote_get( [ 'post__in' => $post_ids ] );
-	$posts  = [];
+	$_posts = $connection_now->remote_get( array( 'post__in' => $post_ids ) );
+	$posts  = array();
 
 	if ( empty( $_posts ) ) {
 		return;

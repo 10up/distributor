@@ -7,12 +7,17 @@
 
 namespace Distributor\AutoDistribute;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup actions and filters.
  *
  * Runs on the `plugins_loaded, 20` hook.
  *
  * @since 2.2.0
+ * @return void
  */
 function setup() {
 	$n = function ( $callback_function ) {
@@ -78,7 +83,7 @@ function default_post_status( $post ) {
 	 * @since 2.2.0
 	 *
 	 * @param string  $status Default status for auto-distributed posts. Default 'publish'.
-	 * @param WP_Post $post   Post object for the post being pushed.
+	 * @param \WP_Post $post   Post object for the post being pushed.
 	 *
 	 * @return string Default status for auto-distributed posts.
 	 */
@@ -111,7 +116,7 @@ function auto_distribute_post( $post, $user_id, $connection_type, $connection_id
 	 * @since 2.2.0
 	 *
 	 * @param bool    $should_distribute Whether the post should be auto-distributed.
-	 * @param WP_Post $post              WP_Post object for the post being pushed.
+	 * @param \WP_Post $post              WP_Post object for the post being pushed.
 	 * @param int     $user_id           User ID of the user pushing the post.
 	 * @param string  $connection_type   Type of connection ('external' or 'internal').
 	 * @param int     $connection_id     Connection ID.
@@ -151,8 +156,9 @@ function auto_distribute_supported_post_types() {
  * Create a scheduled event to distribute the post to all connections,
  * including both internal and external connections.
  *
- * @param int|WP_Post $post     Post ID or WP_Post object.
- * @param int         $user_id User ID of the post author. Defaults to current user.
+ * @param int|\WP_Post $post     Post ID or WP_Post object.
+ * @param int          $user_id User ID of the post author. Defaults to current user.
+ * @return void
  */
 function schedule_post_for_auto_distribution( $post = 0, $user_id = 0 ) {
 	$post = get_post( $post );
@@ -167,14 +173,14 @@ function schedule_post_for_auto_distribution( $post = 0, $user_id = 0 ) {
 	}
 
 	if ( get_post_meta( $post->ID, 'dt_original_post_url', true ) ) {
-		// Avoid re-distributing posts that are themselves distributed
+		// Avoid re-distributing posts that are themselves distributed.
 		return;
 	}
 
 	$user_id = $user_id ? $user_id : get_current_user_id();
 
-	if ( ! wp_next_scheduled( 'dt_auto_distribute', [ $post->ID, $user_id ] ) ) {
-		wp_schedule_single_event( time(), 'dt_auto_distribute', [ $post->ID, $user_id ] );
+	if ( ! wp_next_scheduled( 'dt_auto_distribute', array( $post->ID, $user_id ) ) ) {
+		wp_schedule_single_event( time(), 'dt_auto_distribute', array( $post->ID, $user_id ) );
 	}
 }
 
@@ -184,8 +190,9 @@ function schedule_post_for_auto_distribution( $post = 0, $user_id = 0 ) {
  * This function retrieves all connections for the given post and user,
  * and distributes the post to each connection that is not already syndicated.
  *
- * @param int|WP_Post $post     Post ID or WP_Post object.
- * @param int         $user_id User ID of the post author.
+ * @param int|\WP_Post $post     Post ID or WP_Post object.
+ * @param int          $user_id User ID of the post author.
+ * @return void
  */
 function distribute_post_to_all_connections( $post = 0, $user_id = 0 ) {
 	$post = get_post( $post );
@@ -226,6 +233,7 @@ function distribute_post_to_all_connections( $post = 0, $user_id = 0 ) {
  * @param int    $user_id         User ID of the post author.
  * @param int    $connection_id   Connection ID.
  * @param string $connection_type Type of connection ('external' or 'internal').
+ * @return void
  */
 function distribute_post( $post_id = 0, $user_id = 0, $connection_id = 0, $connection_type = '' ) {
 	$post = get_post( $post_id );
@@ -239,10 +247,7 @@ function distribute_post( $post_id = 0, $user_id = 0, $connection_id = 0, $conne
 		return;
 	}
 
-	// Make sure we have a proper user set up
-	if ( ! $user_id ) {
-		$user_id = get_current_user_id();
-	}
+	// Make sure we have a proper user set up.
 	wp_set_current_user( $user_id );
 
 	if ( 'external' === $connection_type ) {
@@ -250,32 +255,32 @@ function distribute_post( $post_id = 0, $user_id = 0, $connection_id = 0, $conne
 	} elseif ( 'internal' === $connection_type ) {
 		$connection = new \Distributor\InternalConnections\NetworkSiteConnection( get_site( $connection_id ) );
 	} else {
-		return; // Invalid connection type
+		return; // Invalid connection type.
 	}
 
 	$post_id        = $post->ID;
 	$connection_map = get_post_meta( intval( $post_id ), 'dt_connection_map', true );
 	if ( ! is_array( $connection_map ) ) {
-		$connection_map = [];
+		$connection_map = array();
 	}
 	if ( empty( $connection_map['internal'] ) ) {
-		$connection_map['internal'] = [];
+		$connection_map['internal'] = array();
 	}
 	if ( empty( $connection_map['external'] ) ) {
-		$connection_map['external'] = [];
+		$connection_map['external'] = array();
 	}
 	$args        = array(
 		'post_status' => default_post_status( $post ),
 	);
 	$remote_post = $connection->push( $post_id, $args );
 	if ( ! is_wp_error( $remote_post ) && ! empty( $remote_post['id'] ) ) {
-		// Store the connection mapping
-		$connection_map[ $connection_type ][ $connection_id ] = [
+		// Store the connection mapping.
+		$connection_map[ $connection_type ][ $connection_id ] = array(
 			'post_id' => (int) $remote_post['id'],
 			'time'    => time(),
-		];
+		);
 
-		// Update the post meta with the new connection map
+		// Update the post meta with the new connection map.
 		update_post_meta( intval( $post_id ), 'dt_connection_map', $connection_map );
 	}
 }
@@ -285,7 +290,7 @@ function distribute_post( $post_id = 0, $user_id = 0, $connection_id = 0, $conne
  *
  * @param integer $post_id Post ID.
  * @param integer $user_id User ID.
- * @return array
+ * @return array<mixed>
  */
 function get_connections( $post_id = 0, $user_id = 0 ) {
 	$external = get_external_connections( $post_id, $user_id );
@@ -299,12 +304,12 @@ function get_connections( $post_id = 0, $user_id = 0 ) {
  *
  * @param integer $post_id Post ID.
  * @param integer $user_id User ID.
- * @return array
+ * @return array<mixed>
  */
 function get_external_connections( $post_id = 0, $user_id = 0 ) {
-	$connection_objects = [];
+	$connection_objects = array();
 	$connections        = new \WP_Query(
-		[
+		array(
 			'post_type'      => 'dt_ext_connection',
 			'fields'         => 'ids',
 			'no_found_rows'  => true,
@@ -319,19 +324,19 @@ function get_external_connections( $post_id = 0, $user_id = 0 ) {
 			 * @param int $max_connections The maximum number of external connections to load.
 			 * @return int The maximum number of external connections to load.
 			 */
-			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // @codingStandardsIgnoreLine This high pagination limit is purposeful
-		]
+			'posts_per_page' => apply_filters( 'dt_external_connections_per_page', 200 ), // This high pagination limit is purposeful.
+		)
 	);
 	// Prime posts and post meta caches. No terms for external connections.
 	_prime_post_caches( $connections->posts, false, true );
 
-	// Get our current connection mapping
+	// Get our current connection mapping.
 	$connection_map = (array) get_post_meta( $post_id, 'dt_connection_map', true );
 	if ( empty( $connection_map['external'] ) ) {
-		$connection_map['external'] = [];
+		$connection_map['external'] = array();
 	}
 
-	// Make sure we have a proper user set up
+	// Make sure we have a proper user set up.
 	if ( ! $user_id ) {
 		$user_id = get_current_user_id();
 	}
@@ -351,22 +356,22 @@ function get_external_connections( $post_id = 0, $user_id = 0 ) {
 			$allowed_roles = array( 'administrator', 'editor' );
 		}
 
-		// Make sure we have a proper connection status
+		// Make sure we have a proper connection status.
 		if ( empty( $connection_status ) || empty( $connection_status['can_get'] ) ) {
 			continue;
 		}
 
-		// Make sure we have no connection errors
+		// Make sure we have no connection errors.
 		if ( ! empty( $connection_status['errors'] ) && ! empty( $connection_status['errors']['no_distributor'] ) ) {
 			continue;
 		}
 
-		// Make sure this post type is supported
+		// Make sure this post type is supported.
 		if ( ! in_array( get_post_type( $post_id ), $connection_status['can_post'], true ) ) {
 			continue;
 		}
 
-		// If not admin lets make sure the current user can push to this connection
+		// If not admin lets make sure the current user can push to this connection.
 		if ( ! current_user_can( apply_filters( 'dt_push_capabilities', 'manage_options' ) ) ) {
 			$current_user_roles = (array) wp_get_current_user()->roles;
 
@@ -378,13 +383,13 @@ function get_external_connections( $post_id = 0, $user_id = 0 ) {
 		$connection = \Distributor\ExternalConnection::instantiate( $connection_id );
 
 		if ( ! is_wp_error( $connection ) ) {
-			$connection_objects[ 'external' . $connection->id ] = [
+			$connection_objects[ 'external' . $connection->id ] = array(
 				'type'       => 'external',
 				'id'         => $connection->id,
 				'url'        => $connection->base_url,
 				'name'       => $connection->name,
 				'syndicated' => ( ! empty( $connection_map['external'][ (int) $connection_id ] ) ) ? true : false,
-			];
+			);
 		}
 	}
 
@@ -396,22 +401,22 @@ function get_external_connections( $post_id = 0, $user_id = 0 ) {
  *
  * @param integer $post_id Post ID.
  * @param integer $user_id User ID.
- * @return array
+ * @return array<mixed>
  */
 function get_internal_connections( $post_id = 0, $user_id = 0 ) {
-	$connection_objects = [];
+	$connection_objects = array();
 
 	if ( ! is_multisite() || empty( \Distributor\Connections::factory()->get_registered()['networkblog'] ) ) {
 		return $connection_objects;
 	}
 
-	// Get our current connection mapping
+	// Get our current connection mapping.
 	$connection_map = (array) get_post_meta( $post_id, 'dt_connection_map', true );
 	if ( empty( $connection_map['internal'] ) ) {
-		$connection_map['internal'] = [];
+		$connection_map['internal'] = array();
 	}
 
-	// Make sure we have a proper user set up
+	// Make sure we have a proper user set up.
 	if ( ! $user_id ) {
 		$user_id = get_current_user_id();
 	}
@@ -428,22 +433,22 @@ function get_internal_connections( $post_id = 0, $user_id = 0 ) {
 
 		$syndicated = false;
 		if ( ! empty( $connection_map['internal'][ (int) $connection->site->blog_id ] ) ) {
-			switch_to_blog( $connection->site->blog_id );
+			switch_to_blog( $connection->site->id );
 			$syndicated = get_permalink( $connection_map['internal'][ (int) $connection->site->blog_id ]['post_id'] );
 			restore_current_blog();
 
 			if ( empty( $syndicated ) ) {
-				$syndicated = true; // In case it was deleted
+				$syndicated = true; // In case it was deleted.
 			}
 		}
 
-		$connection_objects[ 'internal' . $connection->site->blog_id ] = [
+		$connection_objects[ 'internal' . $connection->site->blog_id ] = array(
 			'type'       => 'internal',
 			'id'         => $connection->site->blog_id,
-			'url'        => untrailingslashit( preg_replace( '#(https?:\/\/|www\.)#i', '', get_site_url( $connection->site->blog_id ) ) ),
+			'url'        => untrailingslashit( preg_replace( '#(https?:\/\/|www\.)#i', '', get_site_url( $connection->site->id ) ) ),
 			'name'       => $connection->site->blogname,
 			'syndicated' => $syndicated,
-		];
+		);
 	}
 
 	return $connection_objects;

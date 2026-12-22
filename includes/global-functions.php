@@ -8,6 +8,10 @@
 use Distributor\DistributorPost;
 use Distributor\RegisteredDataHandler;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Functions in the global namespace.
  *
@@ -19,8 +23,8 @@ use Distributor\RegisteredDataHandler;
 /**
  * Sanitizes a connection array passed in from the client.
  *
- * @param array $connection The connection array to sanitize.
- * @return array The sanitized connection array.
+ * @param array<mixed> $connection The connection array to sanitize.
+ * @return array<mixed> The sanitized connection array.
  */
 function distributor_sanitize_connection( $connection ) {
 	$type = $connection['type'];
@@ -65,9 +69,9 @@ function distributor_sanitize_connection( $connection ) {
  *
  * @global array $distributor_registered_data Global registry for distributor data.
  *
- * @param string $data_name The unique identifier for the data.
- * @param array  $args {
- *     Array of settings to describe where the data is and how to process it.
+ * @param string       $data_name The unique identifier for the data.
+ * @param array<mixed> $args {
+ *    Array of settings to describe where the data is and how to process it.
  *
  *     @type string $location             Where is the data located? Either 'post_meta' or 'post_content'.
  *     @type array  $attributes {
@@ -86,6 +90,7 @@ function distributor_sanitize_connection( $connection ) {
  *     @type callable $post_distribute_cb Function that processes the extra data on the target
  *                                        and returns the resulting ID to replace the source ID.
  * }
+ * @return void
  */
 function distributor_register_data( $data_name, $args ) {
 	global $distributor_registered_data;
@@ -166,7 +171,7 @@ function distributor_register_data( $data_name, $args ) {
  * @global array $distributor_registered_data Global registry for distributor data.
  *
  * @see distributor_register_data()
- * @return array
+ * @return array<mixed>
  */
 function distributor_get_registered_data() {
 	global $distributor_registered_data;
@@ -184,7 +189,7 @@ function distributor_get_registered_data() {
  *
  * @param int $media_id       The media ID to be processed before distribution.
  * @param int $source_post_id The source post ID.
- * @return array The extra data of the media to be distributed to the target site.
+ * @return array<mixed> The extra data of the media to be distributed to the target site.
  */
 function distributor_media_pre_distribute_callback( $media_id, $source_post_id ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- back compat
 	if ( ! $media_id ) {
@@ -205,7 +210,7 @@ function distributor_media_pre_distribute_callback( $media_id, $source_post_id )
 		'description' => $media->post_content,
 		'alt'         => get_post_meta( $media->ID, '_wp_attachment_image_alt', true ),
 		'url'         => $media_url,
-		'guid'        => $media->guid ?? $media_url,
+		'guid'        => $media->guid,
 		'mime_type'   => $media->post_mime_type,
 	);
 }
@@ -214,9 +219,9 @@ function distributor_media_pre_distribute_callback( $media_id, $source_post_id )
  * Post-distribute callback for media data.
  * This is the default post-distribute callback for media data, used when the type is set to 'media' in distributor_register_data().
  *
- * @param array $media_extra_data The extra data to be processed after distribution.
- * @param int   $source_media_id  The source media ID.
- * @param array $post_data        The post data.
+ * @param array<mixed> $media_extra_data The extra data to be processed after distribution.
+ * @param int          $source_media_id  The source media ID.
+ * @param array<mixed> $post_data        The post data.
  * @return int The ID of the distributed media.
  */
 function distributor_media_post_distribute_callback( $media_extra_data, $source_media_id, $post_data ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- back compat
@@ -234,7 +239,7 @@ function distributor_media_post_distribute_callback( $media_extra_data, $source_
 		return $media_id;
 	}
 
-	$media_id = Distributor\Utils\process_media( $source_media_url, 0, [] );
+	$media_id = Distributor\Utils\process_media( $source_media_url, 0, array() );
 	// if the media not processed, return the source media ID.
 	if ( empty( $media_id ) ) {
 		return $source_media_id;
@@ -272,7 +277,7 @@ function distributor_media_post_distribute_callback( $media_extra_data, $source_
  *
  * @param int $post_id        The post ID to be processed before distribution.
  * @param int $source_post_id The source post ID.
- * @return array The data of the post to be distributed to the target site.
+ * @return array<mixed> The data of the post to be distributed to the target site.
  */
 function distributor_post_pre_distribute_callback( $post_id, $source_post_id ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- back compat
 	if ( ! $post_id ) {
@@ -312,10 +317,10 @@ function distributor_post_pre_distribute_callback( $post_id, $source_post_id ) {
  * Post-distribute callback for post data.
  * This is the default post-distribute callback for post data, used when the type is set to 'post' in distributor_register_data().
  *
- * @param array $post_extra_data The extra data to be processed after distribution.
- * @param int   $source_post_id  The source post ID.
- * @param array $post_data       The post data.
- * @param array $connection_data The connection data.
+ * @param array<mixed> $post_extra_data The extra data to be processed after distribution.
+ * @param int          $source_post_id  The source post ID.
+ * @param array<mixed> $post_data       The post data.
+ * @param array<mixed> $connection_data The connection data.
  * @return int The ID of the distributed post.
  */
 function distributor_post_post_distribute_callback( $post_extra_data, $source_post_id, $post_data, $connection_data = array() ) {
@@ -435,7 +440,7 @@ function distributor_post_post_distribute_callback( $post_extra_data, $source_po
 			$pull_errors      = array();
 			$post_id_mappings = array();
 			if ( is_wp_error( $new_post ) ) {
-				$pull_errors[ $source_post_id ] = [ $new_post->get_error_message() ];
+				$pull_errors[ $source_post_id ] = array( $new_post->get_error_message() );
 			} else {
 				$media_errors = get_transient( 'dt_media_errors_' . $new_post );
 				if ( ! empty( $media_errors ) ) {
@@ -468,7 +473,7 @@ function distributor_post_post_distribute_callback( $post_extra_data, $source_po
  *
  * @param int $term_id        The Term ID to be processed before distribution.
  * @param int $source_post_id The source post ID.
- * @return array|WP_Term The data of the term to be distributed to the target site.
+ * @return array<mixed>|int The data of the term to be distributed to the target site.
  */
 function distributor_term_pre_distribute_callback( $term_id, $source_post_id ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- back compat
 	if ( ! $term_id ) {
@@ -500,9 +505,9 @@ function distributor_term_pre_distribute_callback( $term_id, $source_post_id ) {
  * Post-distribute callback for term data.
  * This is the default post-distribute callback for term data, used when the type is set to 'term' in distributor_register_data().
  *
- * @param array $term_extra_data The extra data to be processed after distribution.
- * @param int   $source_term_id  The source term ID.
- * @param array $post_data       The post data.
+ * @param array<mixed> $term_extra_data The extra data to be processed after distribution.
+ * @param int          $source_term_id  The source term ID.
+ * @param array<mixed> $post_data       The post data.
  * @return int The ID of the distributed term.
  */
 function distributor_term_post_distribute_callback( $term_extra_data, $source_term_id, $post_data ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- back compat

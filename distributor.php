@@ -34,9 +34,9 @@ define( 'DT_PLUGIN_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DT_PLUGIN_FULL_FILE', __FILE__ );
 
 // Define a constant if we're network activated to allow plugin to respond accordingly.
-$active_plugins = get_site_option( 'active_sitewide_plugins' );
+$distributor_active_plugins = get_site_option( 'active_sitewide_plugins' );
 
-if ( is_multisite() && isset( $active_plugins[ plugin_basename( __FILE__ ) ] ) ) {
+if ( is_multisite() && isset( $distributor_active_plugins[ plugin_basename( __FILE__ ) ] ) ) {
 	define( 'DT_IS_NETWORK', true );
 } else {
 	define( 'DT_IS_NETWORK', false );
@@ -106,7 +106,6 @@ register_activation_hook(
 				),
 				esc_html__( 'Error Activating', 'distributor' )
 			);
-
 		} elseif ( ! site_meets_wp_requirements() ) {
 			wp_die(
 				sprintf(

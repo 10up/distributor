@@ -3,8 +3,13 @@
  * Show connections template
  *
  * @package  distributor
+ *
+ * @var \WP_Post $post The post being pushed.
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
 ?>
 
 <script id="dt-show-connections" type="text/html">
@@ -59,14 +64,17 @@
 				* Filter whether the 'As Draft' option appears in the push ui.
 				*
 				* @param bool    $as_draft   Whether the 'As Draft' option should appear.
-				* @param object  $connection The connection being used to push.
+				* @param null    $connection The connection being used to push.
 				* @param WP_Post $post       The post being pushed.
 				*
 				* @return bool Whether the 'As Draft' option should appear.
 				*/
 				$as_draft = apply_filters( 'dt_allow_as_draft_distribute', $as_draft, $connection = null, $post );
 				?>
-				<button class="button button-primary syndicate-button"><?php esc_html_e( 'Distribute', 'distributor' ); ?></button> <?php if ( $as_draft ) : ?><label class="as-draft" for="dt-as-draft"><input type="checkbox" id="dt-as-draft" checked> <?php esc_html_e( 'As draft', 'distributor' ); ?></label><?php endif; ?>
+				<button class="button button-primary syndicate-button"><?php esc_html_e( 'Distribute', 'distributor' ); ?></button>
+				<?php if ( $as_draft ) : ?>
+					<label class="as-draft" for="dt-as-draft"><input type="checkbox" id="dt-as-draft" checked> <?php esc_html_e( 'As draft', 'distributor' ); ?></label>
+				<?php endif; ?>
 			</div>
 
 		</div>
