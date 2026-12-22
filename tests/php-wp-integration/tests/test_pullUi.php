@@ -81,7 +81,8 @@ class Test_PullUi extends WP_UnitTestCase {
 	 * Test tear down.
 	 */
 	public function tear_down() {
-		unset( $GLOBALS['connection_list_table'] );
+		unset( $GLOBALS['connection_list_table'], $GLOBALS['connection_now'] );
+		remove_all_filters( 'pull_posts_per_page' );
 		$_GET     = array();
 		$_REQUEST = array();
 		parent::tear_down();
@@ -341,5 +342,180 @@ class Test_PullUi extends WP_UnitTestCase {
 				'fields'      => 'ids',
 			)
 		);
+	}
+
+	/**
+	 * Create posts on a site and return their IDs.
+	 *
+	 * @param int $blog_id Site to create the posts on.
+	 * @param int $count   Number of posts to create.
+	 * @return int[] Post IDs.
+	 */
+	protected function create_remote_posts( $blog_id, $count ) {
+		switch_to_blog( $blog_id );
+		$post_ids = self::factory()->post->create_many( $count, array( 'post_status' => 'publish' ) );
+		restore_current_blog();
+
+		return $post_ids;
+	}
+
+	/**
+	 * Set up the pull screen globals and return a list table for the request.
+	 *
+	 * @param int    $blog_id  Site the posts are pulled from.
+	 * @param string $status   View being requested.
+	 * @param int    $paged    Page number.
+	 * @param int    $per_page Items per page.
+	 * @return \Distributor\PullListTable
+	 */
+	protected function set_up_list_table( $blog_id, $status, $paged = 1, $per_page = 5 ) {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		require_once dirname( __DIR__, 3 ) . '/includes/classes/PullListTable.php';
+
+		$connection                 = new NetworkSiteConnection( get_site( $blog_id ) );
+		$connection->pull_post_type = 'post';
+		$GLOBALS['connection_now']  = $connection;
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Test request.
+		$_GET = array(
+			'page'   => 'pull',
+			'status' => $status,
+			'paged'  => $paged,
+		);
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Test request.
+		$_REQUEST = $_GET;
+
+		add_filter(
+			'pull_posts_per_page',
+			static function () use ( $per_page ) {
+				return $per_page;
+			}
+		);
+
+		return new \Distributor\PullListTable();
+	}
+
+	/**
+	 * Test the pulled view reports the sync log total instead of the remote page total.
+	 */
+	public function test_pulled_view_paginates() {
+		$remote_ids = $this->create_remote_posts( self::$authorized_blog_id, 12 );
+		$sync_log   = array();
+
+		foreach ( $remote_ids as $index => $remote_id ) {
+			$sync_log[ $remote_id ] = 1000 + $index;
+		}
+
+		update_option( 'dt_sync_log', array( self::$authorized_blog_id => $sync_log ) );
+
+		$table = $this->set_up_list_table( self::$authorized_blog_id, 'pulled' );
+		$table->prepare_items();
+
+		$this->assertSame( 12, (int) $table->get_pagination_arg( 'total_items' ), 'All pulled items should be counted.' );
+		$this->assertSame( 3, (int) $table->get_pagination_arg( 'total_pages' ), 'The pulled view should have three pages.' );
+		$this->assertCount( 5, $table->items, 'The first page should hold one page of items.' );
+
+		$first_page = wp_list_pluck( $table->items, 'ID' );
+
+		$_GET['paged']     = 2;
+		$_REQUEST['paged'] = 2;
+
+		$table = new \Distributor\PullListTable();
+		$table->prepare_items();
+
+		$this->assertCount( 5, $table->items, 'The second page should hold one page of items.' );
+		$this->assertEmpty( array_intersect( $first_page, wp_list_pluck( $table->items, 'ID' ) ), 'The second page should not repeat the first page.' );
+	}
+
+	/**
+	 * Test the skipped view reports the sync log total instead of the remote page total.
+	 */
+	public function test_skipped_view_paginates() {
+		$remote_ids = $this->create_remote_posts( self::$authorized_blog_id, 12 );
+		$sync_log   = array();
+
+		foreach ( $remote_ids as $remote_id ) {
+			$sync_log[ $remote_id ] = false;
+		}
+
+		update_option( 'dt_sync_log', array( self::$authorized_blog_id => $sync_log ) );
+
+		$table = $this->set_up_list_table( self::$authorized_blog_id, 'skipped' );
+		$table->prepare_items();
+
+		$this->assertSame( 12, (int) $table->get_pagination_arg( 'total_items' ), 'All skipped items should be counted.' );
+		$this->assertSame( 3, (int) $table->get_pagination_arg( 'total_pages' ), 'The skipped view should have three pages.' );
+		$this->assertCount( 5, $table->items, 'The first page should hold one page of items.' );
+
+		$first_page = wp_list_pluck( $table->items, 'ID' );
+
+		$_GET['paged']     = 2;
+		$_REQUEST['paged'] = 2;
+
+		$table = new \Distributor\PullListTable();
+		$table->prepare_items();
+
+		$this->assertCount( 5, $table->items, 'The second page should hold one page of items.' );
+		$this->assertEmpty( array_intersect( $first_page, wp_list_pluck( $table->items, 'ID' ) ), 'The second page should not repeat the first page.' );
+	}
+
+	/**
+	 * Test the new view keeps using the remote total.
+	 */
+	public function test_new_view_uses_remote_total() {
+		$this->create_remote_posts( self::$authorized_blog_id, 7 );
+
+		switch_to_blog( self::$authorized_blog_id );
+		$expected_total = (int) wp_count_posts( 'post' )->publish;
+		restore_current_blog();
+
+		$table = $this->set_up_list_table( self::$authorized_blog_id, 'new' );
+		$table->prepare_items();
+
+		$this->assertSame( $expected_total, (int) $table->get_pagination_arg( 'total_items' ), 'The remote total should be used for new items.' );
+		$this->assertSame( (int) ceil( $expected_total / 5 ), (int) $table->get_pagination_arg( 'total_pages' ), 'The page count should come from the remote total.' );
+		$this->assertCount( 5, $table->items, 'The first page should hold one page of items.' );
+	}
+
+	/**
+	 * Test a remote error is reported without reading the failed response.
+	 */
+	public function test_remote_error_sets_pull_error() {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+		require_once dirname( __DIR__, 3 ) . '/includes/classes/PullListTable.php';
+
+		$connection = new class( get_site( self::$authorized_blog_id ) ) extends NetworkSiteConnection {
+			/**
+			 * Return a remote error for every request.
+			 *
+			 * @param array $args          Remote get arguments.
+			 * @param array $new_post_args New post arguments.
+			 * @return \WP_Error
+			 */
+			public function remote_get( $args = array(), $new_post_args = array() ) {
+				return new \WP_Error( 'distributor_test_error', 'Remote request failed.' );
+			}
+		};
+
+		$connection->pull_post_type = 'post';
+		$GLOBALS['connection_now']  = $connection;
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Test request.
+		$_GET = array(
+			'page'   => 'pull',
+			'status' => 'new',
+			'paged'  => 1,
+		);
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Test request.
+		$_REQUEST = $_GET;
+
+		$table = new \Distributor\PullListTable();
+		$table->prepare_items();
+
+		$this->assertSame( array( 'Remote request failed.' ), $table->pull_error, 'The remote error should be stored for display.' );
+		$this->assertSame( 0, (int) $table->get_pagination_arg( 'total_items' ), 'A failed request should not paginate.' );
+		$this->assertEmpty( $table->items, 'A failed request should not add items.' );
 	}
 }
