@@ -19,7 +19,7 @@ use function Distributor\Utils\set_taxonomy_terms;
 /**
  * Integration tests for includes/utils.php
  */
-class Test_Utils extends WP_UnitTestCase {
+class UtilsTest extends WP_UnitTestCase {
 
 	/**
 	 * Shared user ID for the tests.

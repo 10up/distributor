@@ -18,7 +18,7 @@ use Distributor\ExternalConnections\WordPressExternalConnection;
  *
  * @group ExternalConnection
  */
-class Test_ExternalConnection extends WP_UnitTestCase {
+class ExternalConnectionTest extends WP_UnitTestCase {
 	/**
 	 * Set up.
 	 */

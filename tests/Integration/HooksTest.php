@@ -16,7 +16,7 @@ use Distributor\Hooks;
  *
  * @group Hooks
  */
-class Test_Hooks extends WP_UnitTestCase {
+class HooksTest extends WP_UnitTestCase {
 	/**
 	 * Origin sub-site ID for internal connections.
 	 *

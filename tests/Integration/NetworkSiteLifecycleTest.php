@@ -14,7 +14,7 @@ use Distributor\InternalConnections\NetworkSiteConnection;
 /**
  * Integration tests for keeping posts distributed within a network in sync.
  */
-class Test_NetworkSiteLifecycle extends WP_UnitTestCase {
+class NetworkSiteLifecycleTest extends WP_UnitTestCase {
 	/**
 	 * Sub-site IDs for the tests.
 	 *

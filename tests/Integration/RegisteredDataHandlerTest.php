@@ -17,7 +17,7 @@ use Distributor\ExternalConnection;
  * @group registered-data-handler
  * @group registered-data
  */
-class Test_RegisteredDataHandler extends WP_UnitTestCase {
+class RegisteredDataHandlerTest extends WP_UnitTestCase {
 
 
 	/**

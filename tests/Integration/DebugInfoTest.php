@@ -13,7 +13,7 @@ use WP_UnitTestCase;
 /**
  * Integration tests for includes/debug-info.php
  */
-class Test_DebugInfo extends WP_UnitTestCase {
+class DebugInfoTest extends WP_UnitTestCase {
 	/**
 	 * Ensure default debug info is populated.
 	 */

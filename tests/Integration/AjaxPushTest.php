@@ -13,7 +13,7 @@ use WP_UnitTest_Factory;
 /**
  * Integration tests for \Distributor\PushUI\ajax_push().
  */
-class Test_AjaxPush extends WP_UnitTestCase {
+class AjaxPushTest extends WP_UnitTestCase {
 	/**
 	 * Shared sub-site ID for the tests.
 	 *

@@ -20,7 +20,7 @@ use Distributor\SyndicatedPostUI;
  *
  * @group SyndicatedPostUI
  */
-class Test_SyndicatedPostUI extends WP_UnitTestCase {
+class SyndicatedPostUITest extends WP_UnitTestCase {
 	/**
 	 * Site the posts are distributed from.
 	 *

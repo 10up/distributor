@@ -15,7 +15,7 @@ use WP_UnitTest_Factory;
 /**
  * Integration tests for saving and checking external connections in the admin.
  */
-class Test_ConnectionAdmin extends WP_Ajax_UnitTestCase {
+class ConnectionAdminTest extends WP_Ajax_UnitTestCase {
 	use REST_Bridge;
 
 	/**

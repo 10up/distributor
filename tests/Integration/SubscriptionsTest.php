@@ -22,7 +22,7 @@ use Distributor\ExternalConnections\WordPressExternalConnection;
  *
  * @group Subscriptions
  */
-class Test_Subscriptions extends WP_UnitTestCase {
+class SubscriptionsTest extends WP_UnitTestCase {
 	use REST_Bridge;
 
 	/**

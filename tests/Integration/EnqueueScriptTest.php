@@ -18,7 +18,7 @@ use Distributor\EnqueueScript;
  *
  * @group EnqueueScript
  */
-class Test_EnqueueScript extends WP_UnitTestCase {
+class EnqueueScriptTest extends WP_UnitTestCase {
 	/**
 	 * Script file name, without the extension, used by the tests.
 	 *

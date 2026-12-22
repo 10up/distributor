@@ -25,7 +25,7 @@ use Distributor\API\SubscriptionsController;
  *
  * @group Subscriptions
  */
-class Test_SubscriptionsController extends WP_UnitTestCase {
+class SubscriptionsControllerTest extends WP_UnitTestCase {
 	/**
 	 * Signature stored on distributed posts.
 	 *

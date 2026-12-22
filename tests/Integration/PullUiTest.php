@@ -16,7 +16,7 @@ use Distributor\Authentications\WordPressBasicAuth;
 /**
  * Integration tests for \Distributor\PullUI.
  */
-class Test_PullUi extends WP_UnitTestCase {
+class PullUiTest extends WP_UnitTestCase {
 	/**
 	 * Sub-site the user is authorized to pull from.
 	 *

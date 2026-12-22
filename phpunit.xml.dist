@@ -21,7 +21,7 @@
 	</php>
 	<testsuites>
 		<testsuite name='distributor-wp-integration-tests'>
-			<directory prefix="test_" suffix=".php">./tests/Integration/</directory>
+			<directory suffix="Test.php">./tests/Integration/</directory>
 		</testsuite>
 	</testsuites>
 </phpunit>

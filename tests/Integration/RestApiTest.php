@@ -15,7 +15,7 @@ use WP_UnitTest_Factory;
 /**
  * Integration tests for the REST API used by external connections.
  */
-class Test_RestApi extends WP_UnitTestCase {
+class RestApiTest extends WP_UnitTestCase {
 	/**
 	 * User IDs, keyed by role.
 	 *

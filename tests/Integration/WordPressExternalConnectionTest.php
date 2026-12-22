@@ -23,7 +23,7 @@ use Distributor\ExternalConnections\WordPressExternalConnection;
  *
  * @group WordPressExternalConnection
  */
-class Test_WordPressExternalConnection extends WP_UnitTestCase {
+class WordPressExternalConnectionTest extends WP_UnitTestCase {
 	use REST_Bridge;
 
 	/**

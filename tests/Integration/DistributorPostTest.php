@@ -18,7 +18,7 @@ use Distributor\Utils;
  * @covers \Distributor\DistributorPost
  * @group Post
  */
-class Test_DistributorPost extends WP_UnitTestCase {
+class DistributorPostTest extends WP_UnitTestCase {
 	/**
 	 * Origin sub-site ID for internal connections.
 	 *

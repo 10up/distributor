@@ -15,7 +15,7 @@ use Distributor\Connections;
  *
  * @group Connections
  */
-class Test_Connections extends WP_UnitTestCase {
+class ConnectionsTest extends WP_UnitTestCase {
 	/**
 	 * Tear down.
 	 *

@@ -13,7 +13,7 @@ use Distributor\Settings;
 /**
  * Integration tests for saving settings.
  */
-class Test_Settings extends WP_UnitTestCase {
+class SettingsTest extends WP_UnitTestCase {
 	/**
 	 * Submit the network settings form.
 	 *
