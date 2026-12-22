@@ -1,0 +1,40 @@
+parameters:
+	# Rules
+	treatPhpDocTypesAsCertain: false
+	inferPrivatePropertyTypeFromConstructor: true
+	checkExplicitMixedMissingReturn: true
+	checkFunctionNameCase: true
+	checkInternalClassCaseSensitivity: true
+	checkTooWideReturnTypesInProtectedAndPublicMethods: true
+	polluteScopeWithAlwaysIterableForeach: false
+	polluteScopeWithLoopInitialAssignments: false
+	reportAlwaysTrueInLastCondition: true
+	reportStaticMethodSignatures: true
+	reportWrongPhpDocTypeInVarTag: true
+
+	# Configuration
+	level: 6
+	phpVersion:
+		min: 80200
+		max: 80500
+	tmpDir: tests/_output/phpstan
+	bootstrapFiles:
+		- distributor.php
+	# These depend on where and how the plugin runs, so their value here means nothing.
+	dynamicConstantNames:
+		DT_IS_NETWORK: bool
+		DT_PLUGIN_PATH: string
+	paths:
+		- distributor.php
+		- uninstall.php
+		- includes/
+		- templates/
+	scanDirectories:
+		# The update checker is loaded by the plugin's own autoloader, not by Composer.
+		- vendor/yahnis-elsts/plugin-update-checker/Puc
+	excludePaths:
+		analyse:
+			- tests/
+			- vendor/
+		analyseAndScan:
+			- node_modules (?)
