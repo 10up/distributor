@@ -19,7 +19,7 @@
 		"url": "https://github.com/10up/distributor/issues"
 	},
 	"engines": {
-		"node": ">=26.0.0"
+		"node": ">=26"
 	},
 	"dependencies": {
 		"mustache": "^4.2.0"
@@ -35,29 +35,20 @@
 	},
 	"scripts": {
 		"build": "wp-scripts build",
+		"start": "wp-scripts start",
+		"lint:js": "wp-scripts lint-js ./assets/js ./tests/e2e",
+		"lint:js:fix": "wp-scripts lint-js ./assets/js ./tests/e2e --fix",
+		"lint:css": "wp-scripts lint-style 'assets/css/**/*.{css,scss}'",
+		"lint:css:fix": "wp-scripts lint-style 'assets/css/**/*.{css,scss}' --fix",
+		"test:e2e": "wp-scripts test-playwright --wp-env-config=.wp-env.test.json --config tests/e2e/playwright.config.ts",
+		"test:e2e:debug": "wp-scripts test-playwright --wp-env-config=.wp-env.test.json --config tests/e2e/playwright.config.ts --ui",
+		"test:php": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/distributor vendor/bin/phpunit -c phpunit.xml.dist",
+		"wp-env": "wp-env",
+		"wp-env:cli": "wp-env run cli --env-cwd=wp-content/plugins/distributor",
+		"wp-env:test": "wp-env --config=.wp-env.test.json",
+		"makepot": "./bin/generate-pot-with-wpcli.sh",
 		"prebuild:docs": "cp ./CHANGELOG.md ./wp-hooks-docs/docs/01.get-started/05.CHANGELOG.md",
 		"build:docs": "rm -rf docs-built && wp-hooks-documentor generate",
-		"check-engines": "wp-scripts check-engines",
-		"check-licenses": "wp-scripts check-licenses",
-		"format": "npm run format:css; npm run format:js",
-		"format:css": "wp-scripts lint-style --fix",
-		"format:js": "wp-scripts lint-js --fix",
-		"lint": "npm run lint:css; npm run lint:js; npm run lint:pkg-json",
-		"lint:css": "wp-scripts lint-style",
-		"lint:js": "wp-scripts lint-js",
-		"lint:pkg-json": "wp-scripts lint-pkg-json",
-		"makepot": "./bin/generate-pot-with-wpcli.sh",
-		"packages-update": "wp-scripts packages-update",
-		"start": "wp-scripts start",
-		"archive": "rm -rf release distributor.zip && mkdir -p release/distributor && rsync -ac --exclude-from=.distignore ./ release/distributor/ && cd release && zip -qr ../distributor.zip distributor",
-		"env": "wp-env",
-		"env:start": "wp-env start",
-		"env:stop": "wp-env stop",
-		"env:destroy": "wp-env destroy",
-		"wp-env": "wp-env",
-		"wp-env:test": "wp-env --config=.wp-env.test.json",
-		"test:php": "wp-env --config=.wp-env.test.json run cli --env-cwd=wp-content/plugins/distributor vendor/bin/phpunit -c phpunit.xml.dist",
-		"test:e2e": "wp-scripts test-playwright --wp-env-config=.wp-env.test.json --config tests/e2e/playwright.config.ts",
-		"test:e2e:debug": "wp-scripts test-playwright --wp-env-config=.wp-env.test.json --config tests/e2e/playwright.config.ts --ui"
+		"archive": "rm -rf release distributor.zip && mkdir -p release/distributor && rsync -ac --exclude-from=.distignore ./ release/distributor/ && cd release && zip -qr ../distributor.zip distributor"
 	}
 }
