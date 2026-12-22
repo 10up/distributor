@@ -9,6 +9,7 @@
 		"./tests/e2e-plugins/distributor-e2e-helpers",
 		"https://downloads.wordpress.org/plugin/classic-editor.zip"
 	],
+	"themes": [ "https://downloads.wordpress.org/theme/twentytwentyone.zip" ],
 	"config": {
 		"FS_METHOD": "direct",
 		"WP_DEBUG": true
