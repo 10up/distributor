@@ -1,0 +1,218 @@
+name: Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop
+      - trunk
+  pull_request:
+    branches:
+      - develop
+
+# Cancels all previous workflow runs for pull requests that have not completed.
+concurrency:
+  # The concurrency group contains the workflow name and the branch name for pull requests
+  # or the commit hash for any other events.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  cancel-in-progress: true
+
+# Disable permissions for all available scopes by default.
+# Any needed permissions should be configured at the job level.
+permissions: {}
+
+jobs:
+  # Runs on the runner instead of in wp-env, which avoids pulling Docker images
+  # for every job.
+  phpunit:
+    name: PHPUnit / WP ${{ matrix.wp }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        wp: [ trunk, '7.2', '7.1', '7.0' ]
+        php: [ '8.2', '8.3', '8.4', '8.5' ]
+    env:
+      COMPOSER_CACHE: ${{ github.workspace }}/.composer-cache
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: phpunit-polyfills, composer:v2
+          coverage: none
+
+      - name: Set Composer cache directory
+        run: composer config -g cache-dir "$COMPOSER_CACHE"
+
+      - name: Cache Composer packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.COMPOSER_CACHE }}
+          key: composer-2-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            composer-2-
+
+      - name: Install dependencies
+        run: composer update -W
+
+      - name: Install WordPress
+        env:
+          WP_VERSION: ${{ matrix.wp }}
+        run: |
+          sudo /etc/init.d/mysql start
+          bash tests/bin/install-wp-tests.sh wordpress_test root root 127.0.0.1 "$WP_VERSION"
+
+      - name: Run PHPUnit
+        env:
+          WP_TESTS_DIR: ${{ runner.temp }}/wordpress-tests-lib
+          WP_CORE_DIR: ${{ runner.temp }}/wordpress
+        run: ./vendor/bin/phpunit
+
+  # The same package the stable branch gets (see build-stable.yml).
+  build:
+    name: Build release package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.2'
+          tools: composer:v2, wp
+          coverage: none
+
+      - name: Install and build
+        run: |
+          composer install --no-dev
+          npm ci
+          npm run release
+
+      - name: Upload release package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-package
+          path: release
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
+
+  e2e:
+    name: E2E / WP ${{ matrix.wp }} / PHP ${{ matrix.php }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { wp: '7.0', php: '8.2' }
+          - { wp: '7.0', php: '8.5' }
+          - { wp: latest, php: '8.2' }
+          - { wp: latest, php: '8.5' }
+          - { wp: trunk, php: '8.5' }
+    env:
+      WP_ENV_PHP_VERSION: ${{ matrix.php }}
+      WP_ENV_CORE: ${{ matrix.wp == 'trunk' && 'WordPress/WordPress#master' || format( 'https://wordpress.org/wordpress-{0}.zip', matrix.wp ) }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download release package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-package
+          path: release/distributor
+
+      # Run the tests against the package instead of the checkout.
+      - name: Point the test environment at the release package
+        run: |
+          cat > .wp-env.test.override.json <<'JSON'
+          {
+            "plugins": [
+              "./release/distributor",
+              "./tests/e2e-plugins/Basic-Auth-master",
+              "./tests/e2e-plugins/distributor-e2e-helpers",
+              "https://downloads.wordpress.org/plugin/classic-editor.zip"
+            ],
+            "mappings": {
+              "/wp-content/plugins/distributor": "./release/distributor"
+            }
+          }
+          JSON
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Start the test environment
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        with:
+          timeout_minutes: 10
+          max_attempts: 3
+          command: npm run wp-env:test start
+
+      - name: Log versions
+        run: |
+          npm run wp-env:test -- run cli php -- -v
+          npm run wp-env:test -- run cli wp core version
+
+      - name: Get Playwright version
+        id: playwright-version
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}
+
+      # Only the chromium project runs.
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+        run: npm run test:e2e
+
+      - name: Upload E2E artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results-wp-${{ matrix.wp }}-php-${{ matrix.php }}
+          path: artifacts/test-results
+          retention-days: 7
+          if-no-files-found: ignore
