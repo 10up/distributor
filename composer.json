@@ -29,7 +29,7 @@
   "scripts": {
     "lint": "@php phpcs . --runtime-set testVersion 8.2-",
     "lint-fix": "phpcbf .",
-    "test": "@php -r \"fwrite(STDERR, 'The PHPUnit tests run in wp-env.' . PHP_EOL . 'Start the environment: npm run env:start' . PHP_EOL . 'Run the tests: npm run test:php' . PHP_EOL); exit(1);\""
+    "test": "@php -r \"fwrite(STDERR, 'The PHPUnit tests run in wp-env.' . PHP_EOL . 'Start the environment: npm run wp-env:test start' . PHP_EOL . 'Run the tests: npm run test:php' . PHP_EOL); exit(1);\""
   },
   "scripts-descriptions": {
     "test": "PHPUnit runs in wp-env: use `npm run test:php`."
