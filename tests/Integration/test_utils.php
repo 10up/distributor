@@ -312,7 +312,7 @@ class Test_Utils extends WP_UnitTestCase {
 			'media_type'    => 'image',
 			'mime_type'     => 'image/png',
 			'media_details' => false,
-			'source_url'    => 'http://example.org/wp-content/uploads/test-image.jpg',
+			'source_url'    => content_url( '/uploads/test-image.jpg' ),
 			'source_file'   => self::$upload_dir . '/test-image.jpg',
 			'meta'          =>
 			array(
@@ -364,7 +364,7 @@ class Test_Utils extends WP_UnitTestCase {
 			'media_type'    => 'image',
 			'mime_type'     => 'image/png',
 			'media_details' => false,
-			'source_url'    => 'http://example.org/wp-content/uploads/test-image.jpg',
+			'source_url'    => content_url( '/uploads/test-image.jpg' ),
 			'source_file'   => self::$upload_dir . '/test-image.jpg',
 			'meta'          =>
 			array(),

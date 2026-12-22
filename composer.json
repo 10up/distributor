@@ -21,11 +21,10 @@
     }
   },
   "require-dev": {
-    "phpunit/phpunit": "^8.5",
-    "yoast/phpunit-polyfills": "^1.0",
+    "phpunit/phpunit": "^9.6",
+    "yoast/phpunit-polyfills": "^4.0",
     "automattic/vipwpcs": "^3.0",
-    "10up/phpcs-composer": "dev-trunk",
-    "yoast/wp-test-utils": "^1.2"
+    "10up/phpcs-composer": "dev-trunk"
   },
   "scripts": {
     "lint": "@php phpcs . --runtime-set testVersion 8.2-",

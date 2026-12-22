@@ -145,8 +145,10 @@ trait REST_Bridge {
 			return false;
 		}
 
-		$path = $parts['path'] ?? '/';
-		$site = get_site_by_path( $parts['host'], $path );
+		// Network sites' domains include the port when it isn't the default one, as in wp-env.
+		$domain = isset( $parts['port'] ) ? "{$parts['host']}:{$parts['port']}" : $parts['host'];
+		$path   = $parts['path'] ?? '/';
+		$site   = get_site_by_path( $domain, $path );
 
 		if ( ! $site ) {
 			return false;

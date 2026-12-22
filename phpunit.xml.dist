@@ -13,6 +13,10 @@
 	colors="true"
 	>
 	<php>
+		<!-- Run the tests in their own tables: wp-env's wp-tests-config.php reads
+		     the prefix from the environment and shares one database with the site
+		     the E2E suite drives. -->
+		<env name="WORDPRESS_TABLE_PREFIX" value="wptests_"/>
 		<const name="WP_TESTS_MULTISITE" value="1" />
 	</php>
 	<testsuites>
