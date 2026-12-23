@@ -124,6 +124,21 @@ abstract class ExternalConnection extends Connection {
 	}
 
 	/**
+	 * Determine if a post no longer exists on the external connection.
+	 *
+	 * Connection types that are unable to check should not report the post as deleted.
+	 *
+	 * @since x.x.x
+	 *
+	 * @param int    $remote_post_id Remote post ID.
+	 * @param string $post_type      Post type.
+	 * @return bool True if the remote site confirms the post does not exist, false otherwise.
+	 */
+	public function is_remote_post_deleted( $remote_post_id, $post_type ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+		return false;
+	}
+
+	/**
 	 * Check push/pull connections for the external connection
 	 *
 	 * @since  0.8

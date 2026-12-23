@@ -436,6 +436,125 @@ class Test_Subscriptions extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Record a push to an external connection, as the push screen does.
+	 *
+	 * @param int   $post_id  Local post ID.
+	 * @param int[] $external Remote post IDs, keyed by external connection ID.
+	 * @return array Connection map.
+	 */
+	protected function set_connection_map( $post_id, $external ) {
+		$connection_map = array(
+			'internal' => array(),
+			'external' => array(),
+		);
+
+		foreach ( $external as $connection_id => $remote_post_id ) {
+			$connection_map['external'][ $connection_id ] = array(
+				'post_id' => $remote_post_id,
+				'time'    => time(),
+			);
+		}
+
+		update_post_meta( $post_id, 'dt_connection_map', $connection_map );
+
+		return $connection_map;
+	}
+
+	/**
+	 * Test a post can be distributed again after its remote copy was deleted.
+	 */
+	public function test_send_notifications_deleted_remote_post_can_be_distributed_again() {
+		$post_id         = $this->create_local_post();
+		$remote_post_id  = $this->push_to_remote( $post_id );
+		$subscription_id = current( get_post_meta( $post_id, 'dt_subscriptions', true ) );
+
+		// A different site can have a post with the same ID.
+		$other_connection_id = $this->create_external_connection( 'https://other-site.test/wp-json' );
+		$connection_map      = $this->set_connection_map(
+			$post_id,
+			array(
+				$other_connection_id  => $remote_post_id,
+				$this->connection->id => $remote_post_id,
+			)
+		);
+
+		switch_to_blog( self::$remote_blog_id );
+		wp_delete_post( $remote_post_id, true );
+		restore_current_blog();
+
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'Updated title',
+			)
+		);
+
+		$this->assertNull( get_post( $subscription_id ), 'Subscription post should be deleted.' );
+		$this->assertSame( array(), get_post_meta( $post_id, 'dt_subscriptions', true ), 'Subscription should be removed from the post.' );
+
+		unset( $connection_map['external'][ $this->connection->id ] );
+		$this->assertSame( $connection_map, get_post_meta( $post_id, 'dt_connection_map', true ), 'Only the connection the remote post was deleted from should be removed.' );
+
+		$new_remote_post_id = $this->push_to_remote( $post_id );
+		$this->assertSame( 'Updated title', $this->get_remote_post( $new_remote_post_id )->post_title, 'The post should be distributed again.' );
+	}
+
+	/**
+	 * Test a connection is kept unless the remote site confirms the remote post was deleted.
+	 *
+	 * @dataProvider data_unconfirmed_deletions
+	 *
+	 * @param callable $change_remote_post Changes the remote post, given its ID.
+	 */
+	public function test_send_notifications_keeps_connection_without_confirmed_deletion( $change_remote_post ) {
+		$post_id        = $this->create_local_post();
+		$remote_post_id = $this->push_to_remote( $post_id );
+		$subscriptions  = get_post_meta( $post_id, 'dt_subscriptions', true );
+		$connection_map = $this->set_connection_map( $post_id, array( $this->connection->id => $remote_post_id ) );
+
+		switch_to_blog( self::$remote_blog_id );
+		$change_remote_post( $remote_post_id );
+		restore_current_blog();
+
+		wp_update_post(
+			array(
+				'ID'         => $post_id,
+				'post_title' => 'Updated title',
+			)
+		);
+
+		$this->assertSame( $subscriptions, get_post_meta( $post_id, 'dt_subscriptions', true ), 'Subscription should be kept.' );
+		$this->assertSame( $connection_map, get_post_meta( $post_id, 'dt_connection_map', true ), 'Connection should be kept.' );
+	}
+
+	/**
+	 * Data provider for test_send_notifications_keeps_connection_without_confirmed_deletion().
+	 *
+	 * @return array[] Test data.
+	 */
+	public function data_unconfirmed_deletions() {
+		return array(
+			'invalid signature'          => array(
+				static function ( $remote_post_id ) {
+					update_post_meta( $remote_post_id, 'dt_subscription_signature', 'different-signature' );
+				},
+			),
+			'trashed, invalid signature' => array(
+				static function ( $remote_post_id ) {
+					update_post_meta( $remote_post_id, 'dt_subscription_signature', 'different-signature' );
+					wp_trash_post( $remote_post_id );
+				},
+			),
+			'deleted, no credentials'    => array(
+				static function ( $remote_post_id ) {
+					wp_delete_post( $remote_post_id, true );
+					\WP_Application_Passwords::delete_all_application_passwords( self::$remote_user->ID );
+				},
+			),
+		);
+	}
+
+	/**
 	 * Test a subscription is deleted when the remote site reports the remote post was deleted.
 	 *
 	 * The remote response is faked: a request for a deleted post fails the
@@ -443,9 +562,10 @@ class Test_Subscriptions extends WP_UnitTestCase {
 	 * post, so the endpoint does not currently report the deletion.
 	 */
 	public function test_send_notifications_remote_post_deleted() {
-		$post_id = $this->create_local_post();
-		$this->push_to_remote( $post_id );
+		$post_id         = $this->create_local_post();
+		$remote_post_id  = $this->push_to_remote( $post_id );
 		$subscription_id = current( get_post_meta( $post_id, 'dt_subscriptions', true ) );
+		$this->set_connection_map( $post_id, array( $this->connection->id => $remote_post_id ) );
 
 		add_filter(
 			'rest_pre_dispatch',
@@ -469,6 +589,7 @@ class Test_Subscriptions extends WP_UnitTestCase {
 
 		$this->assertNull( get_post( $subscription_id ), 'Subscription post should be deleted.' );
 		$this->assertSame( array(), get_post_meta( $post_id, 'dt_subscriptions', true ), 'Subscription should be removed from the post.' );
+		$this->assertSame( array(), get_post_meta( $post_id, 'dt_connection_map', true )['external'], 'Connection should be removed from the post.' );
 	}
 
 	/**

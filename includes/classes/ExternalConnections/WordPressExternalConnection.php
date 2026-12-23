@@ -695,6 +695,43 @@ class WordPressExternalConnection extends ExternalConnection {
 	}
 
 	/**
+	 * Determine if a post no longer exists on the external connection.
+	 *
+	 * @since x.x.x
+	 *
+	 * @param int    $remote_post_id Remote post ID.
+	 * @param string $post_type      Post type.
+	 * @return bool True if the remote site confirms the post does not exist, false otherwise.
+	 */
+	public function is_remote_post_deleted( $remote_post_id, $post_type ) {
+		$types = $this->get_post_types();
+
+		if ( is_wp_error( $types ) || empty( $types[ $post_type ] ) ) {
+			return false;
+		}
+
+		$type_url = $this->parse_type_items_link( $types[ $post_type ] );
+
+		if ( empty( $type_url ) ) {
+			return false;
+		}
+
+		$response = Utils\remote_http_request(
+			untrailingslashit( $type_url ) . '/' . (int) $remote_post_id,
+			$this->auth_handler->format_get_args( array( 'timeout' => self::$timeout ) )
+		);
+
+		if ( 404 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+			return false;
+		}
+
+		// A 404 is also returned for unknown routes, so check it is the post that is missing.
+		$body = json_decode( wp_remote_retrieve_body( $response ), true );
+
+		return isset( $body['code'] ) && 'rest_post_invalid_id' === $body['code'];
+	}
+
+	/**
 	 * Get the available post type taxonomies.
 	 * The taxonomies with external connection are already available in the post type object.
 	 *
