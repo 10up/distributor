@@ -1710,13 +1710,33 @@ function dt_use_block_editor_for_post_type( $post_type ) {
 /**
  * Helper function to process post content.
  *
- * @param string $post_content The post content.
- *
+ * @param string        $post_content The post content.
+ * @param \WP_Post|null $post Optional. The post the content belongs to. When passed,
+ *                              it is made the current post while the content is rendered.
  * @return string $post_content The processed post content.
  */
-function get_processed_content( $post_content ) {
+function get_processed_content( $post_content, $post = null ) {
 
 	global $wp_embed;
+
+	/*
+	 * Render the content in the context of the post it belongs to. Shortcodes that
+	 * rely on the current post would otherwise resolve against whatever post happens
+	 * to be global at the time, which is usually no post at all during a push.
+	 */
+	$post_globals = array();
+	$global_keys  = array( 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' );
+	if ( $post instanceof \WP_Post ) {
+		foreach ( $global_keys as $global_key ) {
+			// Remember whether the global existed, so it can be removed again rather than set to null.
+			$post_globals[ $global_key ] = array_key_exists( $global_key, $GLOBALS ) ? array( $GLOBALS[ $global_key ] ) : null;
+		}
+
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Set for the duration of the render and restored below.
+		$GLOBALS['post'] = $post;
+		setup_postdata( $post );
+	}
+
 	/**
 	 * Remove autoembed filter so that actual URL will be pushed and not the generated markup.
 	 */
@@ -1724,6 +1744,16 @@ function get_processed_content( $post_content ) {
 	// Filter documented in WordPress core.
 	$post_content = apply_filters( 'the_content', $post_content );
 	add_filter( 'the_content', [ $wp_embed, 'autoembed' ], 8 );
+
+	if ( $post instanceof \WP_Post ) {
+		foreach ( $post_globals as $global_key => $saved_value ) {
+			if ( null === $saved_value ) {
+				unset( $GLOBALS[ $global_key ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the state from before the render.
+			} else {
+				$GLOBALS[ $global_key ] = $saved_value[0]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the state from before the render.
+			}
+		}
+	}
 
 	return $post_content;
 }
