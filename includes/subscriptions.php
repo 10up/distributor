@@ -296,6 +296,41 @@ function send_to_subscription_target( $target_url, $args ) {
 }
 
 /**
+ * Get the ID of the external connection a post was pushed to.
+ *
+ * Post IDs are only unique within a site, so the connection's URL needs to
+ * match the subscription's target URL too.
+ *
+ * @since x.x.x
+ *
+ * @param int    $post_id        Post ID.
+ * @param int    $remote_post_id Remote post ID.
+ * @param string $target_url     Subscription target URL.
+ * @return int External connection ID, 0 if the post was not pushed to a known connection.
+ */
+function get_pushed_connection_id( $post_id, $remote_post_id, $target_url ) {
+	$connection_map = get_post_meta( $post_id, 'dt_connection_map', true );
+
+	if ( empty( $connection_map['external'] ) || ! is_array( $connection_map['external'] ) ) {
+		return 0;
+	}
+
+	foreach ( $connection_map['external'] as $connection_id => $remote_post ) {
+		if ( empty( $remote_post['post_id'] ) || (int) $remote_post['post_id'] !== (int) $remote_post_id ) {
+			continue;
+		}
+
+		$connection_url = get_post_meta( $connection_id, 'dt_external_connection_url', true );
+
+		if ( ! empty( $connection_url ) && untrailingslashit( $connection_url ) === untrailingslashit( $target_url ) ) {
+			return (int) $connection_id;
+		}
+	}
+
+	return 0;
+}
+
+/**
  * Send notifications on post update to each subscription for that post
  *
  * @param  int|WP_Post $post Post ID or WP_Post, depending on which action the method is hooked to.
@@ -386,8 +421,20 @@ function send_notifications( $post ) {
 		if ( ! is_wp_error( $request ) ) {
 			$response_code = wp_remote_retrieve_response_code( $request );
 			$headers       = wp_remote_retrieve_headers( $request );
+			$connection_id = get_pushed_connection_id( $post_id, $remote_post_id, $target_url );
+			$post_deleted  = 404 === $response_code && ! empty( $headers['X-Distributor-Post-Deleted'] );
 
-			if ( 404 === $response_code && ! empty( $headers['X-Distributor-Post-Deleted'] ) ) {
+			/*
+			 * The signature is deleted along with the remote post, so the remote site rejects
+			 * the request instead of reporting the deletion. It does the same for any invalid
+			 * signature, so use the connection's credentials to check if the post still exists.
+			 */
+			if ( 403 === $response_code && $connection_id ) {
+				$connection   = \Distributor\ExternalConnection::instantiate( $connection_id );
+				$post_deleted = ! is_wp_error( $connection ) && $connection->is_remote_post_deleted( $remote_post_id, $post->post_type );
+			}
+
+			if ( $post_deleted ) {
 				/**
 				 * Post on receiving end has been deleted.
 				 */
@@ -396,6 +443,13 @@ function send_notifications( $post ) {
 				$update_subscriptions = true;
 
 				wp_delete_post( $subscription_id, true );
+
+				// Allow the post to be distributed to the connection again.
+				if ( $connection_id ) {
+					$connection_map = get_post_meta( $post_id, 'dt_connection_map', true );
+					unset( $connection_map['external'][ $connection_id ] );
+					update_post_meta( $post_id, 'dt_connection_map', $connection_map );
+				}
 			}
 		}
 	}
