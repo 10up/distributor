@@ -11,6 +11,7 @@ use WP_UnitTestCase;
 use WP_UnitTest_Factory;
 
 use function Distributor\Utils\format_media_post;
+use function Distributor\Utils\get_processed_content;
 use function Distributor\Utils\post_args_allow_list;
 use function Distributor\Utils\set_media;
 use function Distributor\Utils\set_meta;
@@ -21,6 +22,70 @@ use function Distributor\Utils\update_content_image_urls;
  * Integration tests for includes/utils.php
  */
 class Test_Utils extends WP_UnitTestCase {
+
+	/**
+	 * Test that content is rendered in the context of the post it belongs to.
+	 *
+	 * A shortcode that relies on the current post must resolve against the source
+	 * post, not against whatever post happens to be global at the time, and the
+	 * previous context must be restored afterwards.
+	 *
+	 * @covers ::Distributor\Utils\get_processed_content
+	 */
+	public function test_get_processed_content_uses_the_post_context() {
+		add_shortcode(
+			'dt_test_current_post_id',
+			function () {
+				return 'ID:' . get_the_ID();
+			}
+		);
+
+		$source = self::factory()->post->create( array( 'post_content' => '[dt_test_current_post_id]' ) );
+		$other  = self::factory()->post->create();
+
+		$GLOBALS['post'] = get_post( $other );
+		setup_postdata( $GLOBALS['post'] );
+
+		$content = get_processed_content( get_post( $source )->post_content, get_post( $source ) );
+
+		$this->assertStringContainsString( 'ID:' . $source, $content );
+		$this->assertStringNotContainsString( 'ID:' . $other, $content );
+		$this->assertSame( $other, get_the_ID(), 'The previous post context should be restored after rendering.' );
+
+		$post_globals = array( 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' );
+		foreach ( $post_globals as $global_key ) {
+			unset( $GLOBALS[ $global_key ] );
+		}
+	}
+
+	/**
+	 * Test that rendering without a post leaves the current post context alone.
+	 *
+	 * @covers ::Distributor\Utils\get_processed_content
+	 */
+	public function test_get_processed_content_without_a_post_leaves_the_context_alone() {
+		add_shortcode(
+			'dt_test_current_post_id_no_post_arg',
+			function () {
+				return 'ID:' . get_the_ID();
+			}
+		);
+
+		$source = self::factory()->post->create( array( 'post_content' => '[dt_test_current_post_id_no_post_arg]' ) );
+		$other  = self::factory()->post->create();
+
+		$GLOBALS['post'] = get_post( $other );
+		setup_postdata( $GLOBALS['post'] );
+
+		get_processed_content( get_post( $source )->post_content );
+
+		$this->assertSame( $other, get_the_ID(), 'The current post context should be untouched when no post is passed.' );
+
+		$post_globals = array( 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' );
+		foreach ( $post_globals as $global_key ) {
+			unset( $GLOBALS[ $global_key ] );
+		}
+	}
 
 	/**
 	 * Shared user ID for the tests.
