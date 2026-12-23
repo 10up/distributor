@@ -335,7 +335,7 @@ function send_notifications( $post ) {
 				'title'                  => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, get_bloginfo( 'charset' ) ),
 				'slug'                   => $post->post_name,
 				'post_type'              => $post->post_type,
-				'content'                => Utils\get_processed_content( $post->post_content ),
+				'content'                => Utils\get_processed_content( $post->post_content, $post ),
 				'excerpt'                => $post->post_excerpt,
 				'distributor_media'      => \Distributor\Utils\prepare_media( $post_id ),
 				'distributor_terms'      => \Distributor\Utils\prepare_taxonomy_terms( $post_id, array( 'show_in_rest' => true ) ),
