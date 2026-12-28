@@ -410,26 +410,46 @@ class Test_NetworkSiteConnections extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A user who can't publish on the copy's site must not publish the copy by publishing the origin.
+	 * A user who can't publish on the copy's site must not publish the copy by publishing the
+	 * origin, whoever the copy's author is.
+	 *
+	 * @dataProvider data_copy_author_roles
+	 *
+	 * @param string $author_role Role of the copy's author on the copy's site.
 	 */
-	public function test_status_is_not_distributed_without_permission() {
+	public function test_status_is_not_distributed_without_permission( $author_role ) {
 		add_filter( 'dt_distribute_post_status', '__return_true' );
 
-		$user_id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$user_id   = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$author_id = self::factory()->user->create( array( 'role' => 'editor' ) );
 		add_user_to_blog( self::$blog_id, $user_id, 'contributor' );
+		add_user_to_blog( self::$blog_id, $author_id, $author_role );
 
 		list( $post_id, $copy_id ) = $this->distribute_post(
 			array(
 				'post_status' => 'draft',
-				'post_author' => $user_id,
+				'post_author' => $author_id,
 			),
 			array( 'post_status' => 'draft' )
 		);
+		$this->assertSame( $author_id, (int) $this->get_copy( $copy_id )->post_author );
 
 		wp_set_current_user( $user_id );
 		wp_publish_post( $post_id );
 
 		$this->assertSame( 'publish', get_post_status( $post_id ) );
 		$this->assertSame( 'draft', $this->get_copy( $copy_id )->post_status );
+	}
+
+	/**
+	 * Data provider for test_status_is_not_distributed_without_permission.
+	 *
+	 * @return array[]
+	 */
+	public function data_copy_author_roles() {
+		return array(
+			'contributor' => array( 'contributor' ),
+			'editor'      => array( 'editor' ),
+		);
 	}
 }

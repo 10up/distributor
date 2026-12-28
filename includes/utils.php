@@ -1773,8 +1773,8 @@ function should_distribute_post_status( $post, $post_before ) {
 /**
  * Check if a distributed copy can be given a status.
  *
- * Either the current user or the copy's author must be allowed to make the change.
- * Subscription updates are not made by a logged in user, so they rely on the author.
+ * The current user must be allowed to make the change, or the copy's author when no user
+ * is logged in. The author's permissions never extend those of a logged in user.
  *
  * @since x.x.x
  *
@@ -1791,28 +1791,23 @@ function can_set_distributed_post_status( $post, $status ) {
 		return false;
 	}
 
-	foreach ( array( get_current_user_id(), (int) $post->post_author ) as $user_id ) {
-		if ( ! $user_id ) {
-			continue;
-		}
+	// Subscription updates are not made by a logged in user, so they rely on the author.
+	$user_id = get_current_user_id() ? get_current_user_id() : (int) $post->post_author;
 
-		if ( 'trash' === $status ) {
-			$allowed = user_can( $user_id, 'delete_post', $post->ID );
-		} else {
-			$allowed = user_can( $user_id, 'edit_post', $post->ID );
-
-			// Match the statuses the REST API requires the publish capability for, and any custom public status.
-			if ( $status_object->public || in_array( $status, array( 'private', 'future' ), true ) ) {
-				$allowed = $allowed && user_can( $user_id, $post_type->cap->publish_posts );
-			}
-		}
-
-		if ( $allowed ) {
-			return true;
-		}
+	if ( 'trash' === $status ) {
+		return user_can( $user_id, 'delete_post', $post->ID );
 	}
 
-	return false;
+	if ( ! user_can( $user_id, 'edit_post', $post->ID ) ) {
+		return false;
+	}
+
+	// Match the statuses the REST API requires the publish capability for, and any custom public status.
+	if ( $status_object->public || in_array( $status, array( 'private', 'future' ), true ) ) {
+		return user_can( $user_id, $post_type->cap->publish_posts );
+	}
+
+	return true;
 }
 
 /**
