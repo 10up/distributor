@@ -1201,14 +1201,16 @@ function set_media( $post_id, $media, $args = [] ) {
 			set_meta( $image_id, $media_item['meta'] );
 		}
 
-		// Transfer post properties
+		// Transfer post properties.
 		wp_update_post(
-			[
-				'ID'           => $image_id,
-				'post_title'   => $media_item['title'],
-				'post_content' => $media_item['description']['raw'],
-				'post_excerpt' => $media_item['caption']['raw'],
-			]
+			wp_slash(
+				[
+					'ID'           => $image_id,
+					'post_title'   => $media_item['title'],
+					'post_content' => $media_item['description']['raw'],
+					'post_excerpt' => $media_item['caption']['raw'],
+				]
+			)
 		);
 	}
 
@@ -1609,10 +1611,12 @@ function update_content_image_urls( int $post_id, array $images ) {
 
 	// Update the post content.
 	wp_update_post(
-		[
-			'ID'           => $post_id,
-			'post_content' => $content,
-		]
+		wp_slash(
+			[
+				'ID'           => $post_id,
+				'post_content' => $content,
+			]
+		)
 	);
 }
 

@@ -425,7 +425,7 @@ function link() {
 				$post_update += \Distributor\Utils\get_distributed_post_status_args( get_post( $post_id ), $update['post_status'], $update['post_date_gmt'] ?? '' );
 			}
 
-			wp_update_post( $post_update );
+			wp_update_post( wp_slash( $post_update ) );
 
 			if ( null !== $update['meta'] ) {
 				\Distributor\Utils\set_meta( $post_id, $update['meta'] );
