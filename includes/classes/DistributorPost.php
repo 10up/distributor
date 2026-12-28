@@ -1096,6 +1096,8 @@ class DistributorPost {
 	 *                                  a new post will be created.
 	 *     @type string $post_status    The post status to use on the remote site.
 	 *                                  Ignored when updating posts.
+	 *     @type bool   $distribute_status Whether to include the origin status and date
+	 *                                  when updating posts. Default false.
 	 * }
 	 *
 	 * @return array {
@@ -1144,8 +1146,10 @@ class DistributorPost {
 		if ( ! empty( $args['remote_post_id'] ) ) {
 			// Updating an existing post.
 			$insert['ID'] = (int) $args['remote_post_id'];
-			// Never update the post status when updating a post.
-			unset( $insert['post_status'] );
+			// Only update the post status when it is being distributed.
+			if ( empty( $args['distribute_status'] ) ) {
+				unset( $insert['post_status'] );
+			}
 		} elseif ( ! empty( $args['post_status'] ) ) {
 			$insert['post_status'] = $args['post_status'];
 		}

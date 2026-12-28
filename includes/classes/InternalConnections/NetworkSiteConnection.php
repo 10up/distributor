@@ -138,10 +138,21 @@ class NetworkSiteConnection extends Connection {
 
 		$post_meta = $dt_post_args['meta'] ?? [];
 
+		if ( $update && isset( $dt_post_args['post_status'] ) ) {
+			// The status and date have to suit this site and its copy of the post.
+			$status_args = Utils\get_distributed_post_status_args( get_post( $args['remote_post_id'] ), $dt_post_args['post_status'], $post->post_date_gmt );
+			unset( $dt_post_args['post_status'], $dt_post_args['post_date'], $dt_post_args['post_date_gmt'] );
+			$dt_post_args = array_merge( $dt_post_args, $status_args );
+		}
+
 		add_filter( 'wp_insert_post_data', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'maybe_set_modified_date' ), 10, 2 );
 		// Filter documented in includes/classes/ExternalConnections/WordPressExternalConnection.php
 		$new_post_args = Utils\post_args_allow_list( apply_filters( 'dt_push_post_args', $dt_post_args, $post, $args, $this ) );
 		if ( $update ) {
+			if ( isset( $new_post_args['post_date_gmt'] ) ) {
+				// Not a post field, so it's added after the allow list. Stops WordPress from replacing the date of a draft.
+				$new_post_args['edit_date'] = true;
+			}
 			$new_post_id = wp_update_post( wp_slash( $new_post_args ), true );
 		} else {
 			$new_post_id = wp_insert_post( wp_slash( $new_post_args ) );
@@ -679,7 +690,7 @@ class NetworkSiteConnection extends Connection {
 	 * @since 0.8
 	 */
 	public static function bootstrap() {
-		add_action( 'wp_after_insert_post', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'update_syndicated' ), 99 );
+		add_action( 'wp_after_insert_post', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'update_syndicated' ), 99, 4 );
 		add_action( 'before_delete_post', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'separate_syndicated_on_delete' ) );
 		add_action( 'before_delete_post', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'remove_distributor_post_from_original' ) );
 		add_action( 'wp_trash_post', array( '\Distributor\InternalConnections\NetworkSiteConnection', 'separate_syndicated_on_delete' ) );
@@ -789,10 +800,14 @@ class NetworkSiteConnection extends Connection {
 	/**
 	 * Update syndicated post when original changes
 	 *
-	 * @param  int|WP_Post $post Post ID or WP_Post
-	 * depending on which action the method is hooked to.
+	 * @param  int|WP_Post  $post        Post ID or WP_Post,
+	 *                                    depending on which action the method is hooked to.
+	 * @param  WP_Post|null $post_object Post object. Unused.
+	 * @param  bool         $update      Whether this is an existing post being updated. Unused.
+	 * @param  WP_Post|null $post_before Post before the update. Default null, which leaves the status alone.
+	 * @since  x.x.x Added the `$post_object`, `$update` and `$post_before` parameters.
 	 */
-	public static function update_syndicated( $post ) {
+	public static function update_syndicated( $post, $post_object = null, $update = false, $post_before = null ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed
 		$post    = get_post( $post );
 		$post_id = $post->ID;
 
@@ -800,7 +815,9 @@ class NetworkSiteConnection extends Connection {
 			return;
 		}
 
-		if ( 'trash' === get_post_status( $post_id ) ) {
+		$distribute_status = Utils\should_distribute_post_status( $post, $post_before );
+
+		if ( 'trash' === get_post_status( $post_id ) && ! $distribute_status ) {
 			return;
 		}
 
@@ -834,7 +851,13 @@ class NetworkSiteConnection extends Connection {
 			restore_current_blog();
 
 			if ( ! $unlinked ) {
-				$connection->push( $post_id, array( 'remote_post_id' => $syndicated_post['post_id'] ) );
+				$connection->push(
+					$post_id,
+					array(
+						'remote_post_id'    => $syndicated_post['post_id'],
+						'distribute_status' => $distribute_status,
+					)
+				);
 			}
 		}
 	}

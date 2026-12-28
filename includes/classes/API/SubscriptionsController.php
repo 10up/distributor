@@ -280,6 +280,18 @@ class SubscriptionsController extends \WP_REST_Controller {
 				'media'        => $media,
 			];
 
+			// Only sent when the origin's status changed, so keep the last one received for relinking.
+			if ( isset( $post_data['status'] ) && is_string( $post_data['status'] ) ) {
+				$update['post_status']   = sanitize_key( $post_data['status'] );
+				$update['post_date_gmt'] = isset( $post_data['date_gmt'] ) && is_string( $post_data['date_gmt'] ) ? sanitize_text_field( $post_data['date_gmt'] ) : '';
+			} else {
+				$previous_update = get_post_meta( (int) $request['post_id'], 'dt_subscription_update', true );
+
+				if ( is_array( $previous_update ) ) {
+					$update += array_intersect_key( $previous_update, array_flip( [ 'post_status', 'post_date_gmt' ] ) );
+				}
+			}
+
 			update_post_meta( (int) $request['post_id'], 'dt_subscription_update', wp_slash( $update ) );
 
 			$unlinked = (bool) get_post_meta( $request['post_id'], 'dt_unlinked', true );
@@ -289,6 +301,19 @@ class SubscriptionsController extends \WP_REST_Controller {
 				$response->set_data( array( 'updated' => false ) );
 
 				return $response;
+			}
+
+			$post_update = [
+				'ID'           => $request['post_id'],
+				'post_title'   => $title,
+				'post_content' => $content,
+				'post_excerpt' => $excerpt,
+				'post_name'    => $slug,
+			];
+
+			// Only present when the origin site distributes post statuses and this one changed.
+			if ( isset( $post_data['status'] ) ) {
+				$post_update += \Distributor\Utils\get_distributed_post_status_args( $post, $post_data['status'], $post_data['date_gmt'] ?? '' );
 			}
 
 			/*
@@ -304,17 +329,7 @@ class SubscriptionsController extends \WP_REST_Controller {
 			}
 
 			try {
-				wp_update_post(
-					wp_slash(
-						[
-							'ID'           => $request['post_id'],
-							'post_title'   => $title,
-							'post_content' => $content,
-							'post_excerpt' => $excerpt,
-							'post_name'    => $slug,
-						]
-					)
-				);
+				wp_update_post( wp_slash( $post_update ) );
 			} finally {
 				// Restored even if a save hook throws, so kses cannot stay disabled.
 				if ( null !== $suspended_content_filters ) {
