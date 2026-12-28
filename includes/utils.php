@@ -1737,20 +1737,29 @@ function get_processed_content( $post_content, $post = null ) {
 		setup_postdata( $post );
 	}
 
-	/**
-	 * Remove autoembed filter so that actual URL will be pushed and not the generated markup.
-	 */
-	remove_filter( 'the_content', [ $wp_embed, 'autoembed' ], 8 );
-	// Filter documented in WordPress core.
-	$post_content = apply_filters( 'the_content', $post_content );
-	add_filter( 'the_content', [ $wp_embed, 'autoembed' ], 8 );
+	try {
+		/**
+		 * Remove autoembed filter so that actual URL will be pushed and not the generated markup.
+		 */
+		remove_filter( 'the_content', [ $wp_embed, 'autoembed' ], 8 );
+		// Filter documented in WordPress core.
+		$post_content = apply_filters( 'the_content', $post_content );
+	} finally {
+		/*
+		 * Restore in a finally block, not after the call: a shortcode or filter that
+		 * throws must not leave the autoembed filter removed, or these globals
+		 * pointing at this post, for the rest of the request.
+		 */
+		// Safe when the filter was never removed: WordPress keys callbacks by id, so re-adding is a no-op.
+		add_filter( 'the_content', [ $wp_embed, 'autoembed' ], 8 );
 
-	if ( $post instanceof \WP_Post ) {
-		foreach ( $post_globals as $global_key => $saved_value ) {
-			if ( null === $saved_value ) {
-				unset( $GLOBALS[ $global_key ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the state from before the render.
-			} else {
-				$GLOBALS[ $global_key ] = $saved_value[0]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the state from before the render.
+		if ( $post instanceof \WP_Post ) {
+			foreach ( $post_globals as $global_key => $saved_value ) {
+				if ( null === $saved_value ) {
+					unset( $GLOBALS[ $global_key ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the state from before the render.
+				} else {
+					$GLOBALS[ $global_key ] = $saved_value[0]; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restoring the state from before the render.
+				}
 			}
 		}
 	}
