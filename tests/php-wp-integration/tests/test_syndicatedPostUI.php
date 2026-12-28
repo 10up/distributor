@@ -659,4 +659,71 @@ class Test_SyndicatedPostUI extends WP_UnitTestCase {
 		$this->assertSame( 'Updated content', $post->post_content, 'The stored content should be applied.' );
 		$this->assertSame( 'Updated excerpt', $post->post_excerpt, 'The stored excerpt should be applied.' );
 	}
+
+	/**
+	 * Restoring a link must apply the origin's status, but never trash the post.
+	 *
+	 * @dataProvider data_link_applies_status
+	 *
+	 * @param string $status   Origin's status.
+	 * @param string $expected Expected status of the relinked post.
+	 */
+	public function test_link_applies_status_from_an_external_update( $status, $expected ) {
+		$post_id = $this->create_externally_linked_post();
+		$this->request_unlink( $post_id );
+		wp_update_post(
+			array(
+				'ID'          => $post_id,
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta(
+			$post_id,
+			'dt_subscription_update',
+			array(
+				'post_title'    => 'Updated title',
+				'post_content'  => 'Updated content',
+				'post_excerpt'  => 'Updated excerpt',
+				'post_status'   => $status,
+				'post_date_gmt' => '2020-01-01 00:00:00',
+				'meta'          => null,
+				'terms'         => null,
+				'media'         => null,
+			)
+		);
+
+		$this->assertTrue( $this->request_link( $post_id ), 'The link should be restored.' );
+		$this->assertSame( $expected, get_post_status( $post_id ) );
+	}
+
+	/**
+	 * Restoring a link within a network must apply the origin's status, but never trash the post.
+	 *
+	 * @dataProvider data_link_applies_status
+	 *
+	 * @param string $status   Origin's status.
+	 * @param string $expected Expected status of the relinked post.
+	 */
+	public function test_link_applies_status_from_the_network( $status, $expected ) {
+		add_filter( 'dt_distribute_post_status', '__return_true' );
+
+		$origin_post_id = $this->create_origin_post( array( 'post_status' => $status ) );
+		$post_id        = $this->create_unlinked_post( $origin_post_id, array( 'post_status' => 'publish' ) );
+		$this->set_origin_connection_map( $origin_post_id, $this->get_connection_map( $post_id ) );
+
+		$this->assertTrue( $this->request_link( $post_id ), 'The link should be restored.' );
+		$this->assertSame( $expected, get_post_status( $post_id ) );
+	}
+
+	/**
+	 * Data provider for the tests of statuses applied when restoring a link.
+	 *
+	 * @return array[]
+	 */
+	public function data_link_applies_status() {
+		return array(
+			'draft' => array( 'draft', 'draft' ),
+			'trash' => array( 'trash', 'publish' ),
+		);
+	}
 }

@@ -773,4 +773,135 @@ class Test_SubscriptionsController extends WP_UnitTestCase {
 		$this->assertSame( 404, $result->get_status(), 'Response should be not found.' );
 		$this->assertSame( 'yes', $result->get_headers()['X-Distributor-Post-Deleted'] ?? null, 'Response should flag the post as deleted.' );
 	}
+
+	/**
+	 * Send an update for a post to the receive endpoint.
+	 *
+	 * @param int   $post_id   Post ID.
+	 * @param array $post_data Post data.
+	 */
+	protected function receive_post_data( $post_id, $post_data ) {
+		$response = $this->dispatch(
+			'POST',
+			'receive',
+			array(
+				'post_id'   => $post_id,
+				'signature' => self::SIGNATURE,
+				'post_data' => array_merge( array( 'title' => 'New title' ), $post_data ),
+			)
+		);
+
+		$this->assertSame( 200, $response->get_status(), 'Request should succeed.' );
+	}
+
+	/**
+	 * Create a distributed post with an author and status.
+	 *
+	 * @param string $role   Author's role.
+	 * @param string $status Post status.
+	 * @param array  $meta   Post meta.
+	 * @return int Post ID.
+	 */
+	protected function create_authored_post( $role, $status, $meta = array() ) {
+		$post_id = $this->create_distributed_post( $meta );
+
+		wp_update_post(
+			array(
+				'ID'          => $post_id,
+				'post_author' => self::factory()->user->create( array( 'role' => $role ) ),
+				'post_status' => $status,
+			)
+		);
+		wp_set_current_user( 0 );
+
+		return $post_id;
+	}
+
+	/**
+	 * A received status must only be applied when the post's author could set it.
+	 *
+	 * @dataProvider data_receive_item_status
+	 *
+	 * @param string $role     Author's role.
+	 * @param string $status   Post status before the update.
+	 * @param mixed  $received Received status.
+	 * @param string $expected Expected status.
+	 */
+	public function test_receive_item_status( $role, $status, $received, $expected ) {
+		$post_id = $this->create_authored_post( $role, $status );
+
+		$this->receive_post_data(
+			$post_id,
+			array(
+				'status'   => $received,
+				'date_gmt' => '2020-01-01 00:00:00',
+			)
+		);
+
+		$this->assertSame( 'New title', get_post( $post_id )->post_title, 'The rest of the update should be applied.' );
+		$this->assertSame( $expected, get_post_status( $post_id ) );
+	}
+
+	/**
+	 * Data provider for test_receive_item_status.
+	 *
+	 * @return array[]
+	 */
+	public function data_receive_item_status() {
+		return array(
+			'editor publishes'                => array( 'editor', 'draft', 'publish', 'publish' ),
+			'editor unpublishes'              => array( 'editor', 'publish', 'draft', 'draft' ),
+			'editor trashes'                  => array( 'editor', 'publish', 'trash', 'trash' ),
+			'contributor publishes'           => array( 'contributor', 'draft', 'publish', 'draft' ),
+			'contributor makes private'       => array( 'contributor', 'draft', 'private', 'draft' ),
+			'contributor submits'             => array( 'contributor', 'draft', 'pending', 'pending' ),
+			'contributor trashes a live post' => array( 'contributor', 'publish', 'trash', 'publish' ),
+			'unknown status'                  => array( 'editor', 'draft', 'not-a-status', 'draft' ),
+			'internal status'                 => array( 'editor', 'draft', 'auto-draft', 'draft' ),
+			'status is not a string'          => array( 'editor', 'draft', array( 'publish' ), 'draft' ),
+		);
+	}
+
+	/**
+	 * A scheduled status must come with a date, or the post would be published.
+	 */
+	public function test_receive_item_schedules_post() {
+		$post_id = $this->create_authored_post( 'editor', 'publish' );
+
+		$this->receive_post_data( $post_id, array( 'status' => 'future' ) );
+		$this->assertSame( 'publish', get_post_status( $post_id ), 'A scheduled status without a date should be ignored.' );
+
+		$date_gmt = gmdate( 'Y-m-d H:i:s', strtotime( '+2 days' ) );
+		$this->receive_post_data(
+			$post_id,
+			array(
+				'status'   => 'future',
+				'date_gmt' => $date_gmt,
+			)
+		);
+		$this->assertSame( 'future', get_post_status( $post_id ) );
+		$this->assertSame( $date_gmt, get_post( $post_id )->post_date_gmt );
+	}
+
+	/**
+	 * The last received status must be kept for relinking, as later updates may not include it.
+	 */
+	public function test_receive_item_stores_status_for_unlinked_post() {
+		$post_id = $this->create_authored_post( 'editor', 'publish', array( 'dt_unlinked' => 1 ) );
+
+		$this->receive_post_data(
+			$post_id,
+			array(
+				'status'   => 'draft',
+				'date_gmt' => '2020-01-01 00:00:00',
+			)
+		);
+		$this->receive_post_data( $post_id, array( 'title' => 'Newer title' ) );
+
+		$update = get_post_meta( $post_id, 'dt_subscription_update', true );
+		$this->assertSame( 'publish', get_post_status( $post_id ), 'An unlinked post should not be updated.' );
+		$this->assertSame( 'Newer title', $update['post_title'] );
+		$this->assertSame( 'draft', $update['post_status'] );
+		$this->assertSame( '2020-01-01 00:00:00', $update['post_date_gmt'] );
+	}
 }

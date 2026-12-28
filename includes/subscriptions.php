@@ -20,7 +20,7 @@ function setup() {
 		'plugins_loaded',
 		function () {
 			add_action( 'init', __NAMESPACE__ . '\register_cpt' );
-			add_action( 'wp_after_insert_post', __NAMESPACE__ . '\send_notifications', 99 );
+			add_action( 'wp_after_insert_post', __NAMESPACE__ . '\send_notifications', 99, 4 );
 			add_action( 'before_delete_post', __NAMESPACE__ . '\delete_subscriptions' );
 		}
 	);
@@ -298,10 +298,14 @@ function send_to_subscription_target( $target_url, $args ) {
 /**
  * Send notifications on post update to each subscription for that post
  *
- * @param  int|WP_Post $post Post ID or WP_Post, depending on which action the method is hooked to.
+ * @param  int|WP_Post  $post        Post ID or WP_Post, depending on which action the method is hooked to.
+ * @param  WP_Post|null $post_object Post object. Unused.
+ * @param  bool         $update      Whether this is an existing post being updated. Unused.
+ * @param  WP_Post|null $post_before Post before the update. Default null, which leaves the status out.
  * @since  1.0
+ * @since  x.x.x Added the `$post_object`, `$update` and `$post_before` parameters.
  */
-function send_notifications( $post ) {
+function send_notifications( $post, $post_object = null, $update = false, $post_before = null ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed
 	$post    = get_post( $post );
 	$post_id = $post->ID;
 
@@ -350,8 +354,9 @@ function send_notifications( $post ) {
 			}
 		}
 
-		if ( Utils\can_distribute_post_status() ) {
-			$post_body['post_data']['status'] = $post->post_status;
+		if ( Utils\should_distribute_post_status( $post, $post_before ) ) {
+			$post_body['post_data']['status']   = $post->post_status;
+			$post_body['post_data']['date_gmt'] = $post->post_date_gmt;
 		}
 
 		/**

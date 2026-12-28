@@ -676,18 +676,21 @@ class Test_DistributorPost extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Test that updating a distributed post only includes the post status when enabled.
+	 * Test that updating a distributed post only includes the post status when asked to.
 	 *
 	 * @dataProvider data_to_insert_update_post_status
 	 * @covers ::to_insert
 	 *
-	 * @param bool $distribute_status Whether post status distribution is enabled.
+	 * @param bool $distribute_status Whether to distribute the post status.
 	 */
 	public function test_to_insert_update_post_status( $distribute_status ) {
-		add_filter( 'dt_distribute_post_status', $distribute_status ? '__return_true' : '__return_false' );
-
 		$dt_post   = new DistributorPost( $this->create_post( 'source', array( 'post_status' => 'draft' ) ) );
-		$to_insert = $dt_post->to_insert( array( 'remote_post_id' => 2 ) );
+		$to_insert = $dt_post->to_insert(
+			array(
+				'remote_post_id'    => 2,
+				'distribute_status' => $distribute_status,
+			)
+		);
 
 		$this->assertSame( 2, $to_insert['ID'] );
 
@@ -705,8 +708,8 @@ class Test_DistributorPost extends WP_UnitTestCase {
 	 */
 	public function data_to_insert_update_post_status() {
 		return array(
-			'status distribution disabled' => array( false ),
-			'status distribution enabled'  => array( true ),
+			'status not distributed' => array( false ),
+			'status distributed'     => array( true ),
 		);
 	}
 

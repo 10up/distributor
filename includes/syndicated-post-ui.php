@@ -399,21 +399,33 @@ function link() {
 
 		$connection = new \Distributor\InternalConnections\NetworkSiteConnection( get_site( $blog_id ) );
 
-		$connection->push( $original_post_id, array( 'remote_post_id' => $post_id ) );
+		$connection->push(
+			$original_post_id,
+			array(
+				'remote_post_id'    => $post_id,
+				// Restoring the link should not trash the post.
+				'distribute_status' => \Distributor\Utils\can_distribute_post_status() && 'trash' !== get_post_status( $original_post_id ),
+			)
+		);
 
 		restore_current_blog();
 	} else {
 		$update = get_post_meta( $post_id, 'dt_subscription_update', true );
 
 		if ( ! empty( $update ) ) {
-			wp_update_post(
-				array(
-					'ID'           => $post_id,
-					'post_title'   => $update['post_title'],
-					'post_content' => $update['post_content'],
-					'post_excerpt' => $update['post_excerpt'],
-				)
+			$post_update = array(
+				'ID'           => $post_id,
+				'post_title'   => $update['post_title'],
+				'post_content' => $update['post_content'],
+				'post_excerpt' => $update['post_excerpt'],
 			);
+
+			// Restoring the link should not trash the post.
+			if ( isset( $update['post_status'] ) && 'trash' !== $update['post_status'] ) {
+				$post_update += \Distributor\Utils\get_distributed_post_status_args( get_post( $post_id ), $update['post_status'], $update['post_date_gmt'] ?? '' );
+			}
+
+			wp_update_post( $post_update );
 
 			if ( null !== $update['meta'] ) {
 				\Distributor\Utils\set_meta( $post_id, $update['meta'] );

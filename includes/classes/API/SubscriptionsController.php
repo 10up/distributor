@@ -280,6 +280,18 @@ class SubscriptionsController extends \WP_REST_Controller {
 				'media'        => $media,
 			];
 
+			// Only sent when the origin's status changed, so keep the last one received for relinking.
+			if ( isset( $post_data['status'] ) && is_string( $post_data['status'] ) ) {
+				$update['post_status']   = sanitize_key( $post_data['status'] );
+				$update['post_date_gmt'] = isset( $post_data['date_gmt'] ) && is_string( $post_data['date_gmt'] ) ? sanitize_text_field( $post_data['date_gmt'] ) : '';
+			} else {
+				$previous_update = get_post_meta( (int) $request['post_id'], 'dt_subscription_update', true );
+
+				if ( is_array( $previous_update ) ) {
+					$update += array_intersect_key( $previous_update, array_flip( [ 'post_status', 'post_date_gmt' ] ) );
+				}
+			}
+
 			update_post_meta( (int) $request['post_id'], 'dt_subscription_update', $update );
 
 			$unlinked = (bool) get_post_meta( $request['post_id'], 'dt_unlinked', true );
@@ -299,9 +311,9 @@ class SubscriptionsController extends \WP_REST_Controller {
 				'post_name'    => $slug,
 			];
 
-			// Only present when the origin site has enabled post status distribution.
-			if ( isset( $post_data['status'] ) && is_string( $post_data['status'] ) && get_post_status_object( $post_data['status'] ) ) {
-				$post_update['post_status'] = $post_data['status'];
+			// Only present when the origin site distributes post statuses and this one changed.
+			if ( isset( $post_data['status'] ) ) {
+				$post_update += \Distributor\Utils\get_distributed_post_status_args( $post, $post_data['status'], $post_data['date_gmt'] ?? '' );
 			}
 
 			/*

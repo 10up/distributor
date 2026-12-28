@@ -1748,6 +1748,113 @@ function can_distribute_post_status() {
 }
 
 /**
+ * Check if saving a post changed the status its distributed copies should have.
+ *
+ * Rescheduling counts as a change, as a scheduled status is only meaningful with its date.
+ *
+ * @since x.x.x
+ *
+ * @param \WP_Post      $post        Post after the save.
+ * @param \WP_Post|null $post_before Post before the save. Null for a new post.
+ * @return bool Whether to distribute the post's status.
+ */
+function should_distribute_post_status( $post, $post_before ) {
+	if ( ! $post_before instanceof \WP_Post || ! can_distribute_post_status() ) {
+		return false;
+	}
+
+	if ( $post->post_status !== $post_before->post_status ) {
+		return true;
+	}
+
+	return 'future' === $post->post_status && $post->post_date_gmt !== $post_before->post_date_gmt;
+}
+
+/**
+ * Check if a distributed copy can be given a status.
+ *
+ * Either the current user or the copy's author must be allowed to make the change.
+ * Subscription updates are not made by a logged in user, so they rely on the author.
+ *
+ * @since x.x.x
+ *
+ * @param \WP_Post $post   Distributed copy, on the current site.
+ * @param mixed    $status Status to give the copy.
+ * @return bool Whether the copy can be given the status.
+ */
+function can_set_distributed_post_status( $post, $status ) {
+	$status_object = is_string( $status ) ? get_post_status_object( $status ) : null;
+	$post_type     = get_post_type_object( $post->post_type );
+
+	// Trash is the only internal status that makes sense for a copy.
+	if ( ! $status_object || ! $post_type || ( $status_object->internal && 'trash' !== $status ) ) {
+		return false;
+	}
+
+	foreach ( array( get_current_user_id(), (int) $post->post_author ) as $user_id ) {
+		if ( ! $user_id ) {
+			continue;
+		}
+
+		if ( 'trash' === $status ) {
+			$allowed = user_can( $user_id, 'delete_post', $post->ID );
+		} else {
+			$allowed = user_can( $user_id, 'edit_post', $post->ID );
+
+			// Match the statuses the REST API requires the publish capability for, and any custom public status.
+			if ( $status_object->public || in_array( $status, array( 'private', 'future' ), true ) ) {
+				$allowed = $allowed && user_can( $user_id, $post_type->cap->publish_posts );
+			}
+		}
+
+		if ( $allowed ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * Get the `wp_update_post()` arguments that give a distributed copy its origin's status.
+ *
+ * WordPress swaps the `publish` and `future` statuses when they don't match the post date,
+ * so the origin's date is included when the copy's own date would cause that.
+ *
+ * @since x.x.x
+ *
+ * @param \WP_Post $post     Distributed copy, on the current site.
+ * @param mixed    $status   Origin's post status.
+ * @param mixed    $date_gmt Origin's post date in GMT.
+ * @return array Post arguments. Empty if the status should not change.
+ */
+function get_distributed_post_status_args( $post, $status, $date_gmt ) {
+	if ( ! can_set_distributed_post_status( $post, $status ) ) {
+		return array();
+	}
+
+	// Unscheduled drafts have a zero date, which has no valid timestamp.
+	$timestamp = is_string( $date_gmt ) && '0000-00-00 00:00:00' !== $date_gmt ? strtotime( $date_gmt . ' UTC' ) : false;
+
+	// Without its date, a scheduled post would be published immediately.
+	if ( 'future' === $status && ! $timestamp ) {
+		return array();
+	}
+
+	$args              = array( 'post_status' => $status );
+	$is_copy_scheduled = strtotime( $post->post_date_gmt . ' UTC' ) > time();
+
+	if ( $timestamp && ( 'future' === $status || $is_copy_scheduled ) ) {
+		$args['post_date_gmt'] = gmdate( 'Y-m-d H:i:s', $timestamp );
+		$args['post_date']     = get_date_from_gmt( $args['post_date_gmt'] );
+		// Stops `wp_update_post()` from replacing the date of a draft.
+		$args['edit_date'] = true;
+	}
+
+	return $args;
+}
+
+/**
  * Gets the REST URL for a post.
  *
  * @param  int $blog_id The blog ID.

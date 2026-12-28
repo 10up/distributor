@@ -631,4 +631,32 @@ class Test_Subscriptions extends WP_UnitTestCase {
 			'path in a different case' => array( 'http://10.0.0.5/wp-json', 'http://10.0.0.5/WP-JSON' ),
 		);
 	}
+
+	/**
+	 * Notifications must only include the status when it changed and the filter is enabled.
+	 */
+	public function test_send_notifications_status() {
+		$target_url = 'https://example.com/wp-json';
+		$post_id    = $this->create_contributor_post_with_subscription( $target_url );
+		wp_set_current_user( 1 );
+
+		$save = function ( $args ) use ( $post_id, $target_url ) {
+			$this->record_target_notifications();
+			wp_update_post( array_merge( array( 'ID' => $post_id ), $args ) );
+			$body = json_decode( $this->get_target_notification( $target_url )['body'], true );
+
+			return $body['post_data'];
+		};
+
+		$this->assertArrayNotHasKey( 'status', $save( array( 'post_status' => 'publish' ) ), 'The status should not be sent by default.' );
+
+		add_filter( 'dt_distribute_post_status', '__return_true' );
+		$this->assertArrayNotHasKey( 'status', $save( array( 'post_title' => 'New title' ) ), 'An unchanged status should not be sent.' );
+
+		$post_data = $save( array( 'post_status' => 'private' ) );
+		$this->assertSame( 'private', $post_data['status'] );
+		$this->assertSame( get_post( $post_id )->post_date_gmt, $post_data['date_gmt'] );
+
+		$this->assertSame( 'trash', $save( array( 'post_status' => 'trash' ) )['status'] );
+	}
 }
