@@ -88,6 +88,48 @@ class UtilsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that the post context is restored when a filter throws mid-render.
+	 *
+	 * Without a finally block the globals stay swapped for the rest of the request,
+	 * so every later shortcode in that request resolves against the wrong post.
+	 *
+	 * @covers ::Distributor\Utils\get_processed_content
+	 */
+	public function test_get_processed_content_restores_the_context_when_a_filter_throws() {
+		$thrower = function () {
+			throw new \RuntimeException( 'boom' );
+		};
+		add_filter( 'the_content', $thrower, 999 );
+
+		$source = self::factory()->post->create( array( 'post_content' => 'Hello' ) );
+		$other  = self::factory()->post->create();
+
+		$GLOBALS['post'] = get_post( $other );
+		setup_postdata( $GLOBALS['post'] );
+
+		$threw = false;
+		try {
+			get_processed_content( get_post( $source )->post_content, get_post( $source ) );
+		} catch ( \RuntimeException $e ) {
+			$threw = true;
+		}
+
+		remove_filter( 'the_content', $thrower, 999 );
+
+		global $wp_embed;
+
+		$this->assertTrue( $threw, 'The filter exception should reach the caller.' );
+		$this->assertSame( $other, get_the_ID(), 'The previous post context should be restored even when a filter throws.' );
+		$this->assertSame( get_post( $other ), $GLOBALS['post'], 'The global post should be restored even when a filter throws.' );
+		$this->assertSame( 8, has_filter( 'the_content', [ $wp_embed, 'autoembed' ] ), 'The autoembed filter should be back on the_content even when a filter throws.' );
+
+		$post_globals = array( 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' );
+		foreach ( $post_globals as $global_key ) {
+			unset( $GLOBALS[ $global_key ] );
+		}
+	}
+
+	/**
 	 * Shared user ID for the tests.
 	 *
 	 * @var int
