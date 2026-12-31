@@ -242,25 +242,33 @@ class WordPressExternalConnection extends ExternalConnection {
 		// Add request parameter to specify Distributor request
 		$body['distributor_request'] = '1';
 
-		$request = wp_remote_post(
-			$url,
-			$this->auth_handler->format_post_args(
-				array(
-					/**
-					 * Filter the timeout used when calling `remote_post`
-					 *
-					 * @since 1.6.7
-					 *
-					 * @param int   $timeout The timeout to use for the remote post. Default `45`.
-					 * @param array $args    The request arguments.
-					 *
-					 * @return int The timeout to use for the remote_post call.
-					 */
-					'timeout' => apply_filters( 'dt_remote_post_timeout', 45, $args ),
-					'body'    => $body,
-				)
+		$post_args = $this->auth_handler->format_post_args(
+			array(
+				/**
+				 * Filter the timeout used when calling `remote_post`
+				 *
+				 * @since 1.6.7
+				 *
+				 * @param int   $timeout The timeout to use for the remote post. Default `45`.
+				 * @param array $args    The request arguments.
+				 *
+				 * @return int The timeout to use for the remote_post call.
+				 */
+				'timeout' => apply_filters( 'dt_remote_post_timeout', 45, $args ),
+				'body'    => $body,
 			)
 		);
+
+		// A JSON body is not limited by the remote's `max_input_vars`, which cuts long ID lists off.
+		// Leave the body as is when a `dt_auth_format_post_args` callback encoded it or chose its content type.
+		$headers = $post_args['headers'] ?? array();
+
+		if ( is_array( $post_args['body'] ?? null ) && is_array( $headers ) && ! array_key_exists( 'content-type', array_change_key_case( $headers ) ) ) {
+			$post_args['headers']['Content-Type'] = 'application/json';
+			$post_args['body']                    = wp_json_encode( $post_args['body'] );
+		}
+
+		$request = wp_remote_post( $url, $post_args );
 
 		if ( is_wp_error( $request ) ) {
 			return $request;

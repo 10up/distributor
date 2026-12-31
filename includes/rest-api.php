@@ -747,6 +747,11 @@ function get_pull_content_list( $request ) {
 		$args['post__in'] = $request['include'];
 	}
 
+	// Sticky posts would be added to page one even when `post__in` places them on a later page.
+	if ( ! empty( $request['include'] ) ) {
+		$args['ignore_sticky_posts'] = true;
+	}
+
 	if ( ! empty( $request['orderby'] ) ) {
 		$args['orderby'] = $request['orderby'];
 
