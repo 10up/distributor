@@ -11,10 +11,8 @@ docs-built
 .phpunit.result.cache
 /.wp-env.override.json
 
-tests/cypress/videos
-tests/cypress/screenshots
-tests/cypress/reports
-tests/cypress/downloads
+/artifacts
+.wp-env.test.override.json
 
 distributor.zip
 /wp-hooks-docs/docs/hooks

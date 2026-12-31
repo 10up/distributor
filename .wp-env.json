@@ -1,17 +1,11 @@
 {
-  "core": null,
-  "plugins": [
-    ".",
-    "./tests/Basic-Auth-master",
-    "./tests/e2e-test-plugin",
-    "https://downloads.wordpress.org/plugin/classic-editor.zip"
-  ],
-  "env": {
-    "tests": {
-      "port": 80,
-      "mappings": {
-        "wp-cli.yml": "./tests/bin/wp-cli.yml"
-      }
-    }
-  }
+	"$schema": "https://schemas.wp.org/trunk/wp-env.json",
+	"testsEnvironment": false,
+	"core": null,
+	"plugins": [
+		".",
+		"./tests/e2e-plugins/Basic-Auth-master",
+		"./tests/e2e-plugins/distributor-e2e-helpers",
+		"https://downloads.wordpress.org/plugin/classic-editor.zip"
+	]
 }
