@@ -66,13 +66,19 @@ class ExternalConnectionListTable extends \WP_Posts_List_Table {
 		$actions          = array();
 		$title            = _draft_or_post_title();
 
-		$actions['edit'] = sprintf(
-			'<a href="%s" aria-label="%s">%s</a>',
-			get_edit_post_link( $post->ID ),
-			/* translators: %s: post title */
-			esc_attr( sprintf( esc_html__( 'Edit "%s"', 'distributor' ), $title ) ),
-			esc_html__( 'Edit', 'distributor' )
-		);
+		// get_edit_post_link() returns null when the current user cannot
+		// edit the post, which would render an Edit action with an empty
+		// href. Only show it when the user can actually edit, matching
+		// the pulled-content list table. See #463.
+		if ( current_user_can( 'edit_post', $post->ID ) ) {
+			$actions['edit'] = sprintf(
+				'<a href="%s" aria-label="%s">%s</a>',
+				get_edit_post_link( $post->ID ),
+				/* translators: %s: post title */
+				esc_attr( sprintf( esc_html__( 'Edit "%s"', 'distributor' ), $title ) ),
+				esc_html__( 'Edit', 'distributor' )
+			);
+		}
 
 		if ( current_user_can( 'delete_post', $post->ID ) ) {
 			if ( 'trash' === $post->post_status ) {
