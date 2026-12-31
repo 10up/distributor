@@ -89,38 +89,20 @@ class WordPressExternalConnection extends ExternalConnection {
 	/**
 	 * This is a utility function for parsing annoying API link headers returned by the types endpoint
 	 *
-	 * @param  array $type Types array.
+	 * @param  array<mixed> $type Types array.
 	 * @since  0.8
 	 * @return string|bool
 	 */
 	private function parse_type_items_link( $type ) {
-		try {
-			if ( isset( $type['_links']['wp:items'][0]['href'] ) ) {
-				$link = $type['_links']['wp:items'][0]['href'];
-				return $link;
-			}
-		} catch ( \Exception $e ) {
-			// Bummer
-		}
-
-		try {
-			if ( isset( $type['_links']['https://api.w.org/items'][0]['href'] ) ) {
-				$link = $type['_links']['https://api.w.org/items'][0]['href'];
-				return $link;
-			}
-		} catch ( \Exception $e ) {
-			// Even bigger bummer
-		}
-
-		return false;
+		return $type['_links']['wp:items'][0]['href'] ?? $type['_links']['https://api.w.org/items'][0]['href'] ?? false;
 	}
 
 	/**
 	 * Remotely get posts
 	 *
-	 * @param  array $args Remote get args.
+	 * @param  array<mixed> $args Remote get args.
 	 * @since  0.8
-	 * @return array|\WP_Post|\WP_Error
+	 * @return array<mixed>|\WP_Post|\WP_Error
 	 */
 	public function remote_get( $args = array() ) {
 		$id = ( empty( $args['id'] ) ) ? false : $args['id'];
@@ -135,24 +117,25 @@ class WordPressExternalConnection extends ExternalConnection {
 			$query_args['page']        = ( empty( $args['paged'] ) ) ? 1 : $args['paged'];
 
 			if ( isset( $args['post__in'] ) ) {
-				// If post__in is empty, we can just stop right here
+				// If post__in is empty, we can just stop right here.
 				if ( empty( $args['post__in'] ) ) {
 					/**
 					 * Filter the remote_get request.
 					 *
 					 * @since 1.0
 					 *
-					 * @param array  $args The arguments originally passed to `remote_get`.
-					 * @param object $this The authentication class.
+					 * @param array  $posts      Posts and their total count.
+					 * @param array  $args       The arguments originally passed to `remote_get`.
+					 * @param object $connection The current connection object.
 					 *
 					 * @return array The arguments originally passed to `remote_get`.
 					 */
 					return apply_filters(
 						'dt_remote_get',
-						[
+						array(
 							'items'       => array(),
 							'total_items' => 0,
-						],
+						),
 						$args,
 						$this
 					);
@@ -186,9 +169,9 @@ class WordPressExternalConnection extends ExternalConnection {
 			$query_args['tax_query'] = $args['tax_query']; // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
 		}
 
-		// When running a query for the Pull screen, make a POST request instead
+		// When running a query for the Pull screen, make a POST request instead.
 		if ( empty( $id ) ) {
-			$query_args['post_type']      = isset( $post_type ) ? $post_type : 'post';
+			$query_args['post_type']      = $post_type;
 			$query_args['posts_per_page'] = isset( $posts_per_page ) ? $posts_per_page : 20;
 
 			$posts_response = $this->remote_post(
@@ -218,9 +201,9 @@ class WordPressExternalConnection extends ExternalConnection {
 	/**
 	 * Make a remote_post request.
 	 *
-	 * @param string $url Endpoint URL.
-	 * @param array  $args Query arguments
-	 * @return array|\WP_Error
+	 * @param string       $url Endpoint URL.
+	 * @param array<mixed> $args Query arguments.
+	 * @return array<mixed>|\WP_Error
 	 */
 	public function remote_post( $url = '', $args = array() ) {
 		if ( ! $url ) {
@@ -233,13 +216,13 @@ class WordPressExternalConnection extends ExternalConnection {
 		* @since 1.6.7
 		*
 		* @param array                       $args The request arguments.
-		* @param WordPressExternalConnection $this The current connection object.
+		* @param WordPressExternalConnection $connection The current connection object.
 		*
 		* @return array The query arguments.
 		*/
 		$body = apply_filters( 'dt_remote_post_query_args', $args, $this );
 
-		// Add request parameter to specify Distributor request
+		// Add request parameter to specify Distributor request.
 		$body['distributor_request'] = '1';
 
 		$request = wp_remote_post(
@@ -326,16 +309,16 @@ class WordPressExternalConnection extends ExternalConnection {
 		 *
 		 * @param array                       $items The items returned from the POST request.
 		 * @param array                       $args  The arguments used in the POST request.
-		 * @param WordPressExternalConnection $this  The current connection object.
+		 * @param WordPressExternalConnection $connection  The current connection object.
 		 *
 		 * @return array The items returned from a remote POST request.
 		 */
 		return apply_filters(
 			'dt_remote_post',
-			[
+			array(
 				'items'       => $formatted_posts,
 				'total_items' => $total_posts,
-			],
+			),
 			$args,
 			$this
 		);
@@ -345,9 +328,9 @@ class WordPressExternalConnection extends ExternalConnection {
 	 * Pull items. Pass array of posts, each post should look like:
 	 * [ 'remote_post_id' => POST ID TO GET, 'post_id' (optional) => POST ID TO MAP TO ]
 	 *
-	 * @param  array $items Posts to pull.
+	 * @param  array<mixed> $items Posts to pull.
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>|\WP_Error
 	 */
 	public function pull( $items ) {
 		$created_posts = array();
@@ -426,7 +409,7 @@ class WordPressExternalConnection extends ExternalConnection {
 			 * @param  array              $post_array      The post data to be inserted.
 			 * @param  array              $remote_post_id  The remote post ID.
 			 * @param  object             $post            The request that got the post.
-			 * @param  ExternalConnection $this            The Distributor connection pulling the post.
+			 * @param  ExternalConnection $connection            The Distributor connection pulling the post.
 			 *
 			 * @return array The post data to be inserted.
 			 */
@@ -488,10 +471,10 @@ class WordPressExternalConnection extends ExternalConnection {
 	/**
 	 * Push a post to an external connection
 	 *
-	 * @param  int|WP_Post $post Post or Post ID to push. Required.
-	 * @param  array       $args Post args to push. Optional.
+	 * @param  int|\WP_Post $post Post or Post ID to push. Required.
+	 * @param  array<mixed> $args Post args to push. Optional.
 	 * @since  0.8
-	 * @return array|\WP_Error
+	 * @return array<mixed>|\WP_Error
 	 */
 	public function push( $post, $args = array() ) {
 		if ( empty( $post ) ) {
@@ -501,7 +484,6 @@ class WordPressExternalConnection extends ExternalConnection {
 		if ( empty( $post ) ) {
 			return new \WP_Error( 'invalid-push-post-id', esc_html__( 'Post does not exist.', 'distributor' ) );
 		}
-
 
 		$dt_post   = new DistributorPost( $post );
 		$post_id   = $dt_post->post->ID;
@@ -554,7 +536,7 @@ class WordPressExternalConnection extends ExternalConnection {
 			$post_body            = $request_data_handler->pre_process_registered_data_post( $post_body, $this );
 		}
 
-		// Map to remote ID if a push has already happened
+		// Map to remote ID if a push has already happened.
 		if ( ! empty( $args['remote_post_id'] ) ) {
 			$existing_post_url = untrailingslashit( $type_url ) . '/' . $args['remote_post_id'];
 
@@ -594,7 +576,7 @@ class WordPressExternalConnection extends ExternalConnection {
 					 * @param  array              $post_body  The request body to send.
 					 * @param  object             $post       The WP_Post that is being pushed.
 					 * @param  array              $args       Post args to push.
-					 * @param  ExternalConnection $this       The distributor connection being pushed to.
+					 * @param  ExternalConnection $connection       The distributor connection being pushed to.
 					 *
 					 * @return array The request body to send.
 					 */
@@ -616,12 +598,12 @@ class WordPressExternalConnection extends ExternalConnection {
 		 *
 		 * @since 2.0.0
 		 *
-		 * @param array|WP_Error              $response    The response from the remote request.
+		 * @param array|\WP_Error              $response    The response from the remote request.
 		 * @param array                       $post_body   The Post data formatted for the REST API endpoint.
 		 * @param string                      $type_url    The Post type api endpoint.
 		 * @param int                         $post_id     The Post id.
 		 * @param array                       $args        The arguments passed into wp_insert_post.
-		 * @param WordPressExternalConnection $this        The Distributor connection being pushed to.
+		 * @param WordPressExternalConnection $connection        The Distributor connection being pushed to.
 		 */
 		do_action( 'dt_push_external_post', $response, $post_body, $type_url, $post_id, $args, $this );
 
@@ -644,7 +626,7 @@ class WordPressExternalConnection extends ExternalConnection {
 		$response_headers = wp_remote_retrieve_headers( $response );
 
 		if ( ! empty( $response_headers['X-Distributor'] ) ) {
-			// We have Distributor on the other side
+			// We have Distributor on the other side.
 			\Distributor\Subscriptions\create_subscription( $post_id, $body_array['id'], untrailingslashit( $this->base_url ), $signature );
 		}
 
@@ -663,7 +645,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 * Get the available post types.
 	 *
 	 * @since 1.3
-	 * @return array|\WP_Error
+	 * @return array<mixed>|\WP_Error
 	 */
 	public function get_post_types() {
 		$path = self::$namespace;
@@ -700,7 +682,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 *
 	 * @param string $post_type Post type.
 	 *
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function get_post_type_taxonomies( $post_type ) {
 		return array();
@@ -709,9 +691,9 @@ class WordPressExternalConnection extends ExternalConnection {
 	/**
 	 * Get the available taxonomies from the remote connection.
 	 *
-	 * @param array $taxonomies Taxonomies to get.
+	 * @param array<mixed> $taxonomies Taxonomies to get.
 	 *
-	 * @return array|\WP_Error Array of taxonomies with rest_base and label, or WP_Error if the request fails.
+	 * @return array<mixed>|\WP_Error Array of taxonomies with rest_base and label, or WP_Error if the request fails.
 	 */
 	private function get_remote_taxonomies( $taxonomies = array() ) {
 
@@ -760,9 +742,9 @@ class WordPressExternalConnection extends ExternalConnection {
 	/**
 	 * Get the available taxonomy terms.
 	 *
-	 * @param array $taxonomies Taxonomies to get terms for.
+	 * @param array<mixed> $taxonomies Taxonomies to get terms for.
 	 *
-	 * @return array|\WP_Error Array of taxonomy terms with items and label, or WP_Error if the request fails.
+	 * @return array<mixed> Array of taxonomy terms with items and label. Empty if the request fails.
 	 */
 	public function get_taxonomy_terms( $taxonomies = array() ) {
 
@@ -780,7 +762,6 @@ class WordPressExternalConnection extends ExternalConnection {
 		 * Loop through the remote taxonomies and get the terms for each taxonomy.
 		 */
 		foreach ( $remote_taxonomies as $taxonomy => $taxonomy_data ) {
-
 			$taxonomy_path = untrailingslashit( $this->base_url ) . '/' . $path . '/' . $taxonomy_data['rest_base'];
 
 			$taxonomy_response = Utils\remote_http_request(
@@ -817,7 +798,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 * Check what we can do with a given external connection (push or pull)
 	 *
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function check_connections() {
 		$output = array(
@@ -913,14 +894,14 @@ class WordPressExternalConnection extends ExternalConnection {
 				$can_get = array_values(
 					array_filter(
 						$permissions->can_get,
-						[ $this, 'not_distributor_internal_post_type' ]
+						array( $this, 'not_distributor_internal_post_type' )
 					)
 				);
 
 				$can_post = array_values(
 					array_filter(
 						$permissions->can_post,
-						[ $this, 'not_distributor_internal_post_type' ]
+						array( $this, 'not_distributor_internal_post_type' )
 					)
 				);
 			}
@@ -936,7 +917,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	/**
 	 * Whether if the post type is not distributor internal post type.
 	 *
-	 * @param string $post_type Post type
+	 * @param string $post_type Post type.
 	 *
 	 * @return bool
 	 */
@@ -951,7 +932,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 * Some field names in the REST API response object do not match DB field names.
 	 *
 	 * @see    \WP_REST_Posts_Controller::prepare_item_for_database()
-	 * @param  array $post Post as array.
+	 * @param  array<mixed> $post Post as array.
 	 * @since  0.8
 	 * @return \WP_Post
 	 */
@@ -968,16 +949,16 @@ class WordPressExternalConnection extends ExternalConnection {
 		unset( $obj->distributor_original_site_name );
 		unset( $obj->distributor_original_site_url );
 
-
 		/**
 		 * Filter the post item.
 		 *
 		 * @since 1.0
 		 *
-		 * @param  WP_Post            $obj  The WP_Post that is being pushed.
-		 * @param  ExternalConnection $this The external connection the post concerns.
+		 * @param  \WP_Post            $obj  The WP_Post that is being pushed.
+		 * @param  array              $post The post as returned by the remote site.
+		 * @param  ExternalConnection $connection The external connection the post concerns.
 		 *
-		 * @return WP_Post The WP_Post that is being pushed.
+		 * @return \WP_Post The WP_Post that is being pushed.
 		 */
 		$post_object = apply_filters( 'dt_item_mapping', new \WP_Post( $obj ), $post, $this );
 
@@ -988,6 +969,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 * Setup actions and filters that are need on every page load
 	 *
 	 * @since 1.0
+	 * @return void
 	 */
 	public static function bootstrap() {
 	}
@@ -997,6 +979,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 *
 	 * @since  1.0
 	 * @deprecated 2.0.0
+	 * @return void
 	 */
 	public static function canonicalize_front_end() {
 		_deprecated_function( __METHOD__, '2.0.0' );
@@ -1053,7 +1036,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 * @since  1.0
 	 * @deprecated 2.0.0 Use Distributor\Hooks\wpseo_canonical instead.
 	 *
-	 * @param string $canonical_url The Yoast WPSEO deduced canonical URL
+	 * @param string $canonical_url The Yoast WPSEO deduced canonical URL.
 	 * @return string $canonical_url The updated distributor friendly URL
 	 */
 	public static function wpseo_canonical_url( $canonical_url ) {
@@ -1071,7 +1054,7 @@ class WordPressExternalConnection extends ExternalConnection {
 	 *
 	 * @deprecated 2.0.0 Use Distributor\Hooks\wpseo_opengraph_url instead.
 	 *
-	 * @param string $og_url The Yoast WPSEO deduced OG URL which is a result of wpseo_canonical_url
+	 * @param string $og_url The Yoast WPSEO deduced OG URL which is a result of wpseo_canonical_url.
 	 * @return string $og_url The updated distributor friendly URL
 	 */
 	public static function wpseo_opengraph_url( $og_url ) {

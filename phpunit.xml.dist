@@ -1,27 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <phpunit
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-	xsi:noNamespaceSchemaLocation="http://schema.phpunit.de/9.2/phpunit.xsd"
-	beStrictAboutTestsThatDoNotTestAnything="true"
-	beStrictAboutOutputDuringTests="true"
-	failOnRisky="true"
-	convertErrorsToExceptions="true"
-	convertWarningsToExceptions="true"
-	convertNoticesToExceptions="true"
-	convertDeprecationsToExceptions="true"
-	bootstrap="./tests/bootstrap.php"
+	xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd"
+	bootstrap="tests/bootstrap.php"
 	backupGlobals="false"
 	colors="true"
-	>
+	beStrictAboutOutputDuringTests="true"
+	beStrictAboutTestsThatDoNotTestAnything="true"
+	convertDeprecationsToExceptions="true"
+	convertErrorsToExceptions="true"
+	convertNoticesToExceptions="true"
+	convertWarningsToExceptions="true"
+	failOnRisky="true"
+	cacheResultFile="tests/_output/.phpunit.result.cache"
+>
 	<php>
 		<!-- Run the tests in their own tables: wp-env's wp-tests-config.php reads
 		     the prefix from the environment and shares one database with the site
 		     the E2E suite drives. -->
 		<env name="WORDPRESS_TABLE_PREFIX" value="wptests_"/>
-		<const name="WP_TESTS_MULTISITE" value="1" />
+		<!-- Most of the plugin only runs on a network. -->
+		<const name="WP_TESTS_MULTISITE" value="1"/>
 	</php>
 	<testsuites>
-		<testsuite name='distributor-wp-integration-tests'>
-			<directory suffix="Test.php">./tests/Integration/</directory>
+		<testsuite name="integration">
+			<directory suffix="Test.php">tests/Integration</directory>
 		</testsuite>
 	</testsuites>
+	<coverage processUncoveredFiles="false">
+		<include>
+			<directory suffix=".php">includes</directory>
+			<file>distributor.php</file>
+		</include>
+	</coverage>
 </phpunit>

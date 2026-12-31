@@ -1,17 +1,25 @@
-const defaultConfig = require( '@wordpress/scripts/config/eslint.config.cjs' );
+/**
+ * ESLint flat config. Extends the `@wordpress/scripts` default config.
+ */
 
-module.exports = [
-	...defaultConfig,
+/**
+ * WordPress dependencies
+ */
+import defaultConfig from '@wordpress/scripts/config/eslint.config.cjs';
+
+export default [
 	{
 		ignores: [
-			'release/**',
-			'dist/**',
-			'docs-built/**',
-			'gulp-tasks/**',
-			'wp-hooks-docs/**',
 			'artifacts/**',
+			'build/**',
+			'dist/**',
+			'node_modules/**',
+			'release/**',
+			'vendor/**',
 		],
 	},
+	...defaultConfig,
+	// WordPress provides these packages at runtime, so they aren't dependencies.
 	{
 		settings: {
 			'import/core-modules': [

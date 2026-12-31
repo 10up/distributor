@@ -90,7 +90,7 @@ const config = {
 					sidebarId: 'hooksSidebar',
 					position: 'left',
 					label: 'Live Demo',
-					href: 'https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/10up/distributor/refs/heads/develop/.github/blueprints/blueprint.json',
+					href: 'https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/10up/distributor/refs/heads/develop/.wordpress-org/blueprints/blueprint.json',
 					sidebarCollapsed: false,
 				},
 				{

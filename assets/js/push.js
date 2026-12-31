@@ -553,10 +553,11 @@ jQuery( window ).on( 'load', () => {
 					distributorTopMenu.classList.remove( 'syncing' );
 
 					doError(
-						`${ __(
-							'Ajax error:',
-							'distributor'
-						) } ${ errorThrown }`
+						sprintf(
+							/* translators: %s: Error message. */
+							__( 'Ajax error: %s', 'distributor' ),
+							errorThrown
+						)
 					);
 				}, 500 );
 			} );

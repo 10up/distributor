@@ -27,7 +27,7 @@ abstract class Authentication {
 	/**
 	 * Set associative arguments as instance variables
 	 *
-	 * @param array $args Array of arguments to set.
+	 * @param array<mixed> $args Array of arguments to set.
 	 * @since       0.8
 	 */
 	public function __construct( $args ) {
@@ -41,10 +41,10 @@ abstract class Authentication {
 	/**
 	 * Format request args for a GET request so auth occurs
 	 *
-	 * @param  array $args Arguments to format.
-	 * @param  array $context optional array of information about the request
+	 * @param  array<mixed> $args Arguments to format.
+	 * @param  array<mixed> $context Optional. Information about the request.
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function format_get_args( $args = array(), $context = array() ) {
 		if ( ! isset( $args['headers'] ) ) {
@@ -59,7 +59,7 @@ abstract class Authentication {
 		 *
 		 * @param array  $args    Array of request arguments.
 		 * @param array  $context Optional array of information about the request.
-		 * @param object $this    The authentication class.
+		 * @param object $authentication    The authentication class.
 		 *
 		 * @return array Array of request arguments.
 		 */
@@ -69,10 +69,10 @@ abstract class Authentication {
 	/**
 	 * Format request args for a POST request so auth occurs
 	 *
-	 * @param  array $args Arguments to format.
-	 * @param  array $context optional array of information about the request
+	 * @param  array<mixed> $args Arguments to format.
+	 * @param  array<mixed> $context Optional. Information about the request.
 	 * @since  0.8
-	 * @return array
+	 * @return array<mixed>
 	 */
 	public function format_post_args( $args, $context = array() ) {
 		if ( ! isset( $args['headers'] ) ) {
@@ -87,7 +87,7 @@ abstract class Authentication {
 		 *
 		 * @param array  $args    Array of request arguments.
 		 * @param array  $context Optional array of information about the request.
-		 * @param object $this    The authentication class.
+		 * @param object $authentication    The authentication class.
 		 *
 		 * @return array Array of request arguments.
 		 */
@@ -109,9 +109,10 @@ abstract class Authentication {
 	/**
 	 * Store pre-sanizited auth credentials in DB
 	 *
-	 * @param int   $external_connection_id External connection ID.
-	 * @param array $args Array of credentials to store. Should be pre-sanitized.
+	 * @param int          $external_connection_id External connection ID.
+	 * @param array<mixed> $args Array of credentials to store. Should be pre-sanitized.
 	 * @since 0.8
+	 * @return void
 	 */
 	public static function store_credentials( $external_connection_id, $args ) {
 		update_post_meta( $external_connection_id, 'dt_external_connection_auth', $args );
@@ -121,10 +122,11 @@ abstract class Authentication {
 	 * Oauth connection error logging facility for non production environments.
 	 *
 	 * @param string $error_message The error message to log.
+	 * @return void
 	 */
 	public static function log_authentication_error( $error_message ) {
 
-		// Store the message for output at the top of the authorization form
+		// Store the message for output at the top of the authorization form.
 		self::$error_message = $error_message;
 		add_action(
 			'auth_admin_notices',
@@ -142,7 +144,7 @@ abstract class Authentication {
 		);
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 			$time = gmdate( '[d/M/Y:H:i:s]' );
-			// @codingStandardsIgnoreLine - error_log is only used when WP_DEBUG is true.
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Only used when WP_DEBUG is true.
 			error_log( $time . ': ' . $error_message );
 		}
 	}

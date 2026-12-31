@@ -9,10 +9,15 @@ namespace Distributor\DistributedPostUI;
 
 use Distributor\EnqueueScript;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup actions and filters
  *
  * @since 1.0
+ * @return void
  */
 function setup() {
 	add_action(
@@ -27,6 +32,8 @@ function setup() {
 
 /**
  * Register distributor help tab
+ *
+ * @return void
  */
 function add_help_tab() {
 	global $pagenow;
@@ -35,11 +42,11 @@ function add_help_tab() {
 		return;
 	}
 
-	if ( empty( $_GET['post'] ) ) { // @codingStandardsIgnoreLine Nonce validation not necessary here.
+	if ( empty( $_GET['post'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 		return;
 	}
 
-	$post_id = intval( $_GET['post'] ); // @codingStandardsIgnoreLine Nonce not necessary, simply type-casting data here from the admin.
+	$post_id = intval( $_GET['post'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks what the screen shows.
 
 	$connection_map = get_post_meta( $post_id, 'dt_connection_map', true );
 
@@ -51,7 +58,7 @@ function add_help_tab() {
 
 	$post_type_object = get_post_type_object( get_post_type( $post_id ) );
 
-	// Add my_help_tab if current screen is My Admin Page
+	// Add my_help_tab if current screen is My Admin Page.
 	$screen->add_help_tab(
 		array(
 			'id'      => 'distributer',
@@ -67,6 +74,7 @@ function add_help_tab() {
  *
  * @param  \WP_Post $post Post object.
  * @since  0.8
+ * @return void
  */
 function distributed_to( $post ) {
 	$connection_map = get_post_meta( $post->ID, 'dt_connection_map', true );
@@ -115,6 +123,7 @@ function distributed_to( $post ) {
  *
  * @param  string $hook WP hook.
  * @since  0.8
+ * @return void
  */
 function enqueue_post_scripts_styles( $hook ) {
 	if ( 'post-new.php' !== $hook && 'post.php' !== $hook ) {

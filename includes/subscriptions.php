@@ -10,10 +10,15 @@ namespace Distributor\Subscriptions;
 use Distributor\ExternalConnection;
 use Distributor\Utils;
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
 /**
  * Setup actions and filters
  *
  * @since 1.0
+ * @return void
  */
 function setup() {
 	add_action(
@@ -34,7 +39,7 @@ function setup() {
  * @param  string $target_url Target URL.
  * @param  string $signature Auth signature.
  * @since  1.0
- * @return int|WP_Error
+ * @return int
  */
 function create_subscription( $post_id, $remote_post_id, $target_url, $signature ) {
 	$subscription_id = wp_insert_post(
@@ -54,7 +59,7 @@ function create_subscription( $post_id, $remote_post_id, $target_url, $signature
 	$subscriptions = get_post_meta( $post_id, 'dt_subscriptions', true );
 
 	if ( empty( $subscriptions ) ) {
-		$subscriptions = [];
+		$subscriptions = array();
 	}
 
 	/**
@@ -86,8 +91,10 @@ function generate_signature() {
  * @param int                $remote_post_id Remote post ID.
  * @param int                $post_id Post ID.
  * @since 1.0
+ * @return void
  */
 function create_remote_subscription( ExternalConnection $connection, $remote_post_id, $post_id ) {
+	/** @var \Distributor\ExternalConnections\WordPressExternalConnection $connection */
 
 	/**
 	 * What is a signature? Why do we need it?
@@ -106,12 +113,12 @@ function create_remote_subscription( ExternalConnection $connection, $remote_pos
 
 	update_post_meta( $post_id, 'dt_subscription_signature', sanitize_text_field( $signature ) );
 
-	$post_body = [
+	$post_body = array(
 		'post_id'        => (int) $remote_post_id,
 		'remote_post_id' => (int) $post_id,
 		'target_url'     => untrailingslashit( home_url() ) . '/wp-json',
 		'signature'      => $signature,
-	];
+	);
 
 	$url = untrailingslashit( $connection->base_url ) . '/' . $connection::$namespace . '/dt_subscription';
 
@@ -135,14 +142,16 @@ function create_remote_subscription( ExternalConnection $connection, $remote_pos
  * @param  int                $remote_post_id Remote post ID.
  * @param  int                $post_id Post ID.
  * @since 1.0
+ * @return void
  */
 function delete_remote_subscription( ExternalConnection $connection, $remote_post_id, $post_id ) {
+	/** @var \Distributor\ExternalConnections\WordPressExternalConnection $connection */
 	$signature = get_post_meta( $post_id, 'dt_subscription_signature', true );
 
-	$post_body = [
+	$post_body = array(
 		'post_id'   => (int) $remote_post_id,
 		'signature' => $signature,
-	];
+	);
 
 	wp_remote_request(
 		untrailingslashit( $connection->base_url ) . '/' . $connection::$namespace . '/dt_subscription/delete',
@@ -164,6 +173,7 @@ function delete_remote_subscription( ExternalConnection $connection, $remote_pos
  * @param int    $post_id Post ID.
  * @param string $signature Auth signature.
  * @since 1.0
+ * @return void
  */
 function delete_subscription( $post_id, $signature ) {
 	$subscriptions = get_post_meta( $post_id, 'dt_subscriptions', true );
@@ -182,6 +192,7 @@ function delete_subscription( $post_id, $signature ) {
  *
  * @param int $post_id Post ID.
  * @since 1.0
+ * @return void
  */
 function delete_subscriptions( $post_id ) {
 	if ( ! current_user_can( 'edit_post', $post_id ) ) {
@@ -193,14 +204,14 @@ function delete_subscriptions( $post_id ) {
 	$subscriptions      = get_post_meta( $post_id, 'dt_subscriptions', true );
 
 	if ( ! empty( $original_source_id ) && ! empty( $original_post_id ) ) {
-		// This case happens if a post is deleted that is subscribing to a remote post
+		// This case happens if a post is deleted that is subscribing to a remote post.
 		$connection = \Distributor\ExternalConnection::instantiate( $original_source_id );
 
 		if ( ! is_wp_error( $connection ) ) {
 			delete_remote_subscription( $connection, $original_post_id, $post_id );
 		}
 	} elseif ( ! empty( $subscriptions ) ) {
-		// This case happens if a post is deleted that is being subscribed to
+		// This case happens if a post is deleted that is being subscribed to.
 		foreach ( $subscriptions as $subscription_id ) {
 			$signature      = get_post_meta( $subscription_id, 'dt_subscription_signature', true );
 			$remote_post_id = get_post_meta( $subscription_id, 'dt_subscription_remote_post_id', true );
@@ -212,22 +223,22 @@ function delete_subscriptions( $post_id ) {
 				continue;
 			}
 
-			// We need to ensure any remote post is unlinked to this post
+			// We need to ensure any remote post is unlinked to this post.
 			send_to_subscription_target(
 				$target_url,
-				[
+				array(
 					// phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout
 					'timeout'  => 5,
 					'blocking' => \Distributor\Utils\is_dt_debug(),
 					'headers'  => array(
 						'X-Distributor-Version' => DT_VERSION,
 					),
-					'body'     => [
+					'body'     => array(
 						'post_id'          => $remote_post_id,
 						'signature'        => $signature,
 						'original_deleted' => true,
-					],
-				]
+					),
+				)
 			);
 		}
 	}
@@ -281,9 +292,9 @@ function is_external_connection_url( $url ) {
  *
  * @since 2.4.0
  *
- * @param string $target_url Subscription target URL.
- * @param array  $args       Request arguments.
- * @return array|\WP_Error The response or WP_Error on failure.
+ * @param string       $target_url Subscription target URL.
+ * @param array<mixed> $args       Request arguments.
+ * @return array<mixed>|\WP_Error The response or WP_Error on failure.
  */
 function send_to_subscription_target( $target_url, $args ) {
 	$url = untrailingslashit( $target_url ) . '/wp/v2/dt_subscription/receive';
@@ -298,8 +309,9 @@ function send_to_subscription_target( $target_url, $args ) {
 /**
  * Send notifications on post update to each subscription for that post
  *
- * @param  int|WP_Post $post Post ID or WP_Post, depending on which action the method is hooked to.
+ * @param  int|\WP_Post $post Post ID or WP_Post, depending on which action the method is hooked to.
  * @since  1.0
+ * @return void
  */
 function send_notifications( $post ) {
 	$post    = get_post( $post );
@@ -328,10 +340,10 @@ function send_notifications( $post ) {
 			continue;
 		}
 
-		$post_body = [
+		$post_body = array(
 			'post_id'   => $remote_post_id,
 			'signature' => $signature,
-			'post_data' => [
+			'post_data' => array(
 				'title'                  => html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, get_bloginfo( 'charset' ) ),
 				'slug'                   => $post->post_name,
 				'post_type'              => $post->post_type,
@@ -341,8 +353,8 @@ function send_notifications( $post ) {
 				'distributor_terms'      => \Distributor\Utils\prepare_taxonomy_terms( $post_id, array( 'show_in_rest' => true ) ),
 				'distributor_meta'       => \Distributor\Utils\prepare_meta( $post_id ),
 				'distributor_extra_data' => \Distributor\Utils\prepare_extra_data( $post_id ),
-			],
-		];
+			),
+		);
 
 		if ( \Distributor\Utils\is_using_gutenberg( $post ) ) {
 			if ( \Distributor\Utils\dt_use_block_editor_for_post_type( $post->post_type ) ) {
@@ -354,7 +366,7 @@ function send_notifications( $post ) {
 		 * Filter the timeout used when calling `\Distributor\Subscriptions\send_notifications`
 		 *
 		 * @param int     $timeout The timeout to use for the remote post. Default `5`.
-		 * @param WP_Post $post    The post object
+		 * @param \WP_Post $post    The post object
 		 *
 		 * @return int The timeout to use for the remote post.
 		 */
@@ -366,20 +378,20 @@ function send_notifications( $post ) {
 		 * @since 1.3.0
 		 *
 		 * @param  array   $post_body The request body to send.
-		 * @param  WP_Post $post      The WP_Post that is being pushed.
+		 * @param  \WP_Post $post      The WP_Post that is being pushed.
 		 *
 		 * @return array The request body to send.
 		 */
 		$post_body = apply_filters( 'dt_subscription_post_args', $post_body, $post );
 
-		$post_arguments = [
+		$post_arguments = array(
 			'timeout' => $request_timeout,
 			'body'    => wp_json_encode( $post_body ),
-			'headers' => [
+			'headers' => array(
 				'Content-Type'          => 'application/json',
 				'X-Distributor-Version' => DT_VERSION,
-			],
-		];
+			),
+		);
 
 		$request = send_to_subscription_target( $target_url, $post_arguments );
 
@@ -409,6 +421,7 @@ function send_notifications( $post ) {
  * Create subscription post type
  *
  * @since  1.0
+ * @return void
  */
 function register_cpt() {
 	$args = array(
@@ -418,7 +431,7 @@ function register_cpt() {
 		'rewrite'               => false,
 		'capability_type'       => 'post',
 		'hierarchical'          => false,
-		'supports'              => ( \Distributor\Utils\is_dt_debug() ) ? [ 'custom-fields' ] : [],
+		'supports'              => ( \Distributor\Utils\is_dt_debug() ) ? array( 'custom-fields' ) : array(),
 		'has_archive'           => false,
 		'show_in_rest'          => true,
 		'rest_controller_class' => 'Distributor\\API\\SubscriptionsController',
