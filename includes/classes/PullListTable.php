@@ -522,9 +522,8 @@ class PullListTable extends \WP_List_Table {
 			$this->sync_log = [];
 		}
 
-		$skipped     = array();
-		$syndicated  = array();
-		$total_items = false;
+		$skipped    = array();
+		$syndicated = array();
 
 		foreach ( $this->sync_log as $old_post_id => $new_post_id ) {
 			if ( false === $new_post_id ) {
@@ -549,33 +548,16 @@ class PullListTable extends \WP_List_Table {
 					'compare' => 'NOT EXISTS',
 				],
 			];
-		} elseif ( 'skipped' === $_GET['status'] ) { // @codingStandardsIgnoreLine Nonce not required.
-			// Put most recently skipped items first.
-			$skipped     = array_reverse( $skipped );
-			$total_items = count( $skipped );
-			$offset      = $per_page * ( $current_page - 1 );
-			$post_ids    = array_slice( $skipped, $offset, $per_page, true );
-
-			$remote_get_args['post__in'] = $post_ids;
-			$remote_get_args['orderby']  = 'post__in';
-			$remote_get_args['paged']    = 1;
 		} else {
-			// Put most recently pulled items first.
-			$syndicated  = array_reverse( $syndicated );
-			$total_items = count( $syndicated );
-			$offset      = $per_page * ( $current_page - 1 );
-			$post_ids    = array_slice( $syndicated, $offset, $per_page, true );
-
-			$remote_get_args['post__in'] = $post_ids;
+			// Put most recently pulled or skipped items first. The remote does the paging, so the total matches the filters.
+			$remote_get_args['post__in'] = array_reverse( 'skipped' === $_GET['status'] ? $skipped : $syndicated ); // @codingStandardsIgnoreLine Nonce not required.
 			$remote_get_args['orderby']  = 'post__in';
-			$remote_get_args['paged']    = 1;
 		}
 
 		if ( ! is_array( $remote_get_args['post_type'] ) ) {
 			$remote_get_args['post_type'] = [ $remote_get_args['post_type'] ];
 		}
 
-		$total_items   = 0;
 		$response_data = array();
 
 		// Setup remote connection from the connection object.
@@ -584,10 +566,11 @@ class PullListTable extends \WP_List_Table {
 		// Check and throw error if there is one.
 		if ( is_wp_error( $remote_get ) ) {
 			$this->pull_error = $remote_get->get_error_messages();
+			$total_items      = 0;
+		} else {
+			$total_items   = $remote_get['total_items'];
+			$response_data = array_merge( $response_data, array_values( $remote_get['items'] ) );
 		}
-
-		$total_items   = $remote_get['total_items'];
-		$response_data = array_merge( $response_data, array_values( $remote_get['items'] ) );
 
 		$this->set_pagination_args(
 			[
