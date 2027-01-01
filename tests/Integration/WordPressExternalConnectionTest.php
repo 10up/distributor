@@ -211,6 +211,197 @@ class WordPressExternalConnectionTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test a filter can change the post type used on the remote site.
+	 */
+	public function test_push_maps_post_type() {
+		$connection = $this->get_connection();
+		$page_id    = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_title'   => 'Source page title',
+				'post_content' => 'Source page content',
+			)
+		);
+
+		$map_post_type = function ( $post_body ) {
+			if ( isset( $post_body['type'] ) && 'page' === $post_body['type'] ) {
+				$post_body['type']  = 'post';
+				$post_body['title'] = 'Filtered page title';
+			}
+
+			return $post_body;
+		};
+		add_filter( 'dt_push_post_args', $map_post_type );
+
+		try {
+			$result = $connection->push( $page_id );
+		} finally {
+			remove_filter( 'dt_push_post_args', $map_post_type );
+		}
+
+		$this->assertIsArray( $result, 'Push should succeed.' );
+		$this->assertArrayNotHasKey( 'push-errors', $result, 'Push should not report errors.' );
+
+		switch_to_blog( self::$remote_blog_id );
+		$remote_post = get_post( $result['id'] );
+		restore_current_blog();
+
+		$this->assertSame( 'Filtered page title', $remote_post->post_title, 'Remote post should have the filtered title.' );
+		$this->assertSame( 'post', $remote_post->post_type, 'Remote post should use the mapped post type.' );
+	}
+
+	/**
+	 * Test a mapped post type missing on the remote site is reported.
+	 */
+	public function test_push_mapped_post_type_missing_returns_error() {
+		$connection = $this->get_connection();
+		$page_id    = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'Missing remote type page',
+			)
+		);
+
+		$map_post_type = function ( $post_body ) {
+			$post_body['type'] = 'dt_missing_type';
+
+			return $post_body;
+		};
+		add_filter( 'dt_push_post_args', $map_post_type );
+
+		try {
+			$result = $connection->push( $page_id );
+		} finally {
+			remove_filter( 'dt_push_post_args', $map_post_type );
+		}
+
+		$this->assertWPError( $result, 'Push should fail when the remote post type does not exist.' );
+		$this->assertSame( 'no-push-post-type', $result->get_error_code(), 'Push should report the missing remote endpoint.' );
+	}
+
+	/**
+	 * Test pushing keeps the local post type when no filter changes it.
+	 */
+	public function test_push_keeps_local_post_type() {
+		$connection = $this->get_connection();
+		$page_id    = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'Default page title',
+			)
+		);
+
+		$result = $connection->push( $page_id );
+
+		$this->assertIsArray( $result, 'Push should succeed.' );
+
+		switch_to_blog( self::$remote_blog_id );
+		$remote_post = get_post( $result['id'] );
+		restore_current_blog();
+
+		$this->assertSame( 'page', $remote_post->post_type, 'Remote post should use the local post type.' );
+	}
+
+	/**
+	 * Test a filter removing the post type falls back to the local one.
+	 */
+	public function test_push_filter_removing_post_type_uses_local_post_type() {
+		$connection = $this->get_connection();
+		$page_id    = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'No type page',
+			)
+		);
+
+		$remove_post_type = function ( $post_body ) {
+			unset( $post_body['type'] );
+
+			return $post_body;
+		};
+		add_filter( 'dt_push_post_args', $remove_post_type );
+
+		try {
+			$result = $connection->push( $page_id );
+		} finally {
+			remove_filter( 'dt_push_post_args', $remove_post_type );
+		}
+
+		$this->assertIsArray( $result, 'Push should succeed.' );
+
+		switch_to_blog( self::$remote_blog_id );
+		$remote_post = get_post( $result['id'] );
+		restore_current_blog();
+
+		$this->assertSame( 'page', $remote_post->post_type, 'Remote post should use the local post type.' );
+	}
+
+	/**
+	 * Test a non-string post type from a filter falls back to the local one.
+	 */
+	public function test_push_non_string_post_type_uses_local_post_type() {
+		$connection = $this->get_connection();
+		$page_id    = self::factory()->post->create(
+			array(
+				'post_type'  => 'page',
+				'post_title' => 'Array type page',
+			)
+		);
+
+		$break_post_type = function ( $post_body ) {
+			$post_body['type'] = array( 'page' );
+
+			return $post_body;
+		};
+		add_filter( 'dt_push_post_args', $break_post_type );
+
+		try {
+			$result = $connection->push( $page_id );
+		} finally {
+			remove_filter( 'dt_push_post_args', $break_post_type );
+		}
+
+		$this->assertIsArray( $result, 'Push should succeed.' );
+
+		switch_to_blog( self::$remote_blog_id );
+		$remote_post = get_post( $result['id'] );
+		restore_current_blog();
+
+		$this->assertSame( 'page', $remote_post->post_type, 'Remote post should use the local post type.' );
+	}
+
+	/**
+	 * Test the post data is not prepared when the remote post types cannot be fetched.
+	 */
+	public function test_push_types_request_error_skips_post_args_filter() {
+		$connection = $this->get_connection();
+		$page_id    = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$calls      = 0;
+
+		$count_calls = function ( $post_body ) use ( &$calls ) {
+			++$calls;
+
+			return $post_body;
+		};
+		$fail_types  = function ( $response, $args, $url ) {
+			return false === strpos( $url, '/types' ) ? $response : new \WP_Error( 'types-down', 'Types request failed.' );
+		};
+		add_filter( 'dt_push_post_args', $count_calls );
+		add_filter( 'pre_http_request', $fail_types, 100, 3 );
+
+		try {
+			$result = $connection->push( $page_id );
+		} finally {
+			remove_filter( 'dt_push_post_args', $count_calls );
+			remove_filter( 'pre_http_request', $fail_types, 100 );
+		}
+
+		$this->assertWPError( $result, 'Push should fail.' );
+		$this->assertSame( 'types-down', $result->get_error_code(), 'Push should report the request error.' );
+		$this->assertSame( 0, $calls, 'Post data should not be prepared or filtered.' );
+	}
+
+	/**
 	 * Test pushing a post that has already been pushed updates the remote post.
 	 */
 	public function test_push_updates_existing_remote_post() {
