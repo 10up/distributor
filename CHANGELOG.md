@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file, per [the Ke
 
 ## [Unreleased] - TBD
 
+### Fixed
+- A post type changed with the `dt_push_post_args` filter is now used when pushing to an external connection (props [@faisalahammad](https://github.com/faisalahammad) via [#1438](https://github.com/10up/distributor/pull/1438)).
+
 ## [2.4.0] - 2026-12-08
 **Note that this release bumps the PHP minimum supported version from 7.4 to 8.2 and the WordPress minimum supported version from 6.8 to 7.0.**
 

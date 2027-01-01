@@ -530,12 +530,6 @@ class WordPressExternalConnection extends ExternalConnection {
 
 		$body_array = json_decode( $body, true );
 
-		$type_url = $this->parse_type_items_link( $body_array[ $post_type ] );
-
-		if ( empty( $type_url ) ) {
-			return new \WP_Error( 'no-push-post-type', esc_html__( 'Could not determine remote post type endpoint.', 'distributor' ) );
-		}
-
 		$signature = \Distributor\Subscriptions\generate_signature();
 
 		/*
@@ -552,6 +546,31 @@ class WordPressExternalConnection extends ExternalConnection {
 			// Pre-process extra data for the "post" type registered data.
 			$request_data_handler = new RegisteredDataHandler();
 			$post_body            = $request_data_handler->pre_process_registered_data_post( $post_body, $this );
+		}
+
+		/**
+		 * Filter the arguments sent to the remote server during a push.
+		 *
+		 * @since 1.0
+		 *
+		 * @tutorial snippets
+		 *
+		 * @param  array              $post_body  The request body to send.
+		 * @param  object             $post       The WP_Post that is being pushed.
+		 * @param  array              $args       Post args to push.
+		 * @param  ExternalConnection $this       The distributor connection being pushed to.
+		 *
+		 * @return array The request body to send.
+		 */
+		$request_body = apply_filters( 'dt_push_post_args', $post_body, $post, $args, $this );
+
+		// The filter above can change the post type, so the remote route is picked afterwards.
+		$remote_post_type = ( ! empty( $request_body['type'] ) && is_string( $request_body['type'] ) ) ? $request_body['type'] : $post_type;
+		$remote_type_item = ( isset( $body_array[ $remote_post_type ] ) ) ? $body_array[ $remote_post_type ] : array();
+		$type_url         = $this->parse_type_items_link( $remote_type_item );
+
+		if ( empty( $type_url ) ) {
+			return new \WP_Error( 'no-push-post-type', esc_html__( 'Could not determine remote post type endpoint.', 'distributor' ) );
 		}
 
 		// Map to remote ID if a push has already happened
@@ -584,21 +603,7 @@ class WordPressExternalConnection extends ExternalConnection {
 					 * @return int The timeout to use for the remote post.
 					 */
 					'timeout' => apply_filters( 'dt_push_post_timeout', 45, $post ),
-					/**
-					 * Filter the arguments sent to the remote server during a push.
-					 *
-					 * @since 1.0
-					 *
-					 * @tutorial snippets
-					 *
-					 * @param  array              $post_body  The request body to send.
-					 * @param  object             $post       The WP_Post that is being pushed.
-					 * @param  array              $args       Post args to push.
-					 * @param  ExternalConnection $this       The distributor connection being pushed to.
-					 *
-					 * @return array The request body to send.
-					 */
-					'body'    => apply_filters( 'dt_push_post_args', $post_body, $post, $args, $this ),
+					'body'    => $request_body,
 				)
 			)
 		);
